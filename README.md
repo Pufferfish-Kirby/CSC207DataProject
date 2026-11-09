@@ -22,6 +22,30 @@
 ## Use Cases
 ### Look up song history (Eva)
 ### Compare two songs (Oliver)
+**User story:** As a music fan, I want to compare two songs side by side so that I can settle which one performed better.
+
+**Primary actor:** Music fan
+
+**Preconditions:** Chart data is loaded.
+
+**Trigger:** The fan enters two song titles and clicks "Compare".
+
+**Main success scenario:**
+1. The fan enters two song titles and clicks "Compare".
+2. The system looks up both songs and their chart history.
+3. The system calculates each song's best rank, date of best rank, days charted, and average rank.
+4. The system decides which song performed better: the lower best rank wins; if tied, the song with more days charted wins; if still tied, the result is a tie.
+5. The system displays both songs' stats side by side, marks the better song for each metric, and shows an overall result.
+
+**Extensions:**
+- 1a. Either field is empty → the system asks the fan to enter two songs.
+- 1b. Both titles refer to the same song → the system asks the fan to pick two different songs.
+- 2a. A song cannot be found → the system shows "Song not found: <title>".
+- 2b. A song has no chart data → the system shows "No chart data for: <title>".
+
+**Classes:** `CompareSongsInteractor`, `CompareSongsController`, `CompareSongsPresenter`, `CompareSongsViewModel`, `CompareSongsView`, entities `Song` and `ChartEntry`.
+
+
 ### View artist profile (Miyuki)
 ### AI (James)
 (Add additional use cases as needed.)
