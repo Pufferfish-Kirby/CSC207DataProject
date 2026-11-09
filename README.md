@@ -43,8 +43,14 @@
 **API Name:**
 **Documentation:** [Link]
 **How it is used in the program:**
-### Name: Anthropic Java AI API (with maven integration)
-### Link: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/java
+### API #1:
+### - Name: Anthropic Java AI API (with maven integration)
+### - Link: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/java
+### - Summarize chart run	and get recommendations
+### API #2
+### - Name: JFreeChart
+### - Link: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/java](https://www.jfree.org/jfreechart/
+### - Creates bar and line graphs
 ---
 ## Design Diagrams 
 ### UML Class Diagram
@@ -52,6 +58,7 @@
 ---
 ## How to Run
 [Instructions for running the program.]
+### Run the main java file.
 ---
 ## Notes
 [Any additional project information.]
