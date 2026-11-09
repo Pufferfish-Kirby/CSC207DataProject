@@ -43,8 +43,10 @@
 **API Name:**
 **Documentation:** [Link]
 **How it is used in the program:**
+### Name: Anthropic Java AI API (with maven integration)
+### Link: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/java
 ---
-## Design Diagrams
+## Design Diagrams 
 ### UML Class Diagram
 ### Sequence Diagrams
 ---
