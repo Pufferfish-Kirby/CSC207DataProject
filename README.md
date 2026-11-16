@@ -73,8 +73,12 @@
 ### - Summarize chart run	and get recommendations
 ### API #2
 ### - Name: JFreeChart
-### - Link: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/java](https://www.jfree.org/jfreechart/
+### - Link: https://www.jfree.org/jfreechart/
 ### - Creates bar and line graphs
+### API #3
+### - Name: iTunes Search API
+### - Link: https://performance-partners.apple.com/search-api
+### - Looks up each song's genre (our chart data has no genres). Free, no key needed.
 ---
 ## Design Diagrams 
 ### UML Class Diagram
