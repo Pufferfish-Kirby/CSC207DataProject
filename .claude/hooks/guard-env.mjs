@@ -37,10 +37,13 @@ process.stdin.on("data", (d) => (raw += d)).on("end", () => {
     const cmd = String(input.command || "");
     if (wildcardEnv.test(cmd)) deny("wildcard that could match .env");
     if (mentionsEnv.test(cmd)) {
-      // Existence-only commands, optionally chained with && || ; to commands that don't mention .env.
+      // Allowlist, not denylist: a segment that mentions .env must be EXACTLY an existence command
+      // followed only by simple flags and plain path tokens. No parentheses, quotes, $, @, braces or
+      // method calls, so "(Get-Item .env).OpenText()" and similar tricks are rejected.
       const existence =
-        /^\s*\(?\s*(test\s+-[efd]|\[\s+-[efd]|ls|dir|stat|Test-Path|Get-Item|Get-ChildItem|gci)\b/i;
-      const segments = cmd.split(/&&|\|\||;/);
+        /^\s*(test\s+-[efd]|\[\s+-[efd]|ls|dir|stat|Test-Path|Get-Item|Get-ChildItem|gci)(\s+(-{1,2}[A-Za-z]+|[\w./\\:-]+))*\s*\]?\s*$/i;
+      // Split on every shell command separator: && || ; & and newlines.
+      const segments = cmd.split(/&&|\|\||;|&|\r?\n|\r/);
       for (const seg of segments) {
         if (!mentionsEnv.test(seg)) continue;
         if (/[|<>`]|\$\(/.test(seg)) deny("pipe/redirect/substitution in a command touching .env");

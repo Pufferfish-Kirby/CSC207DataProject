@@ -16,7 +16,7 @@
 ### As a music fan, I want to look up a song’s chart history so that I can see whether it’s rising or fading.
 ### As a music fan, I want to compare two songs side by side so that I can settle which one performed better.
 ### As a music fan, I want to see an artist’s chart stats (best rank, total days charted) so that I can gauge how big they really are.
-### AI (James)
+### As a music fan, I want a plain-language explanation of a song's chart run, and answers to my own questions about it, so that I understand how the song is really doing beyond the graphs. (James)
 (Add additional user stories as needed.)
 ---
 ## Use Cases
@@ -47,7 +47,34 @@
 
 
 ### View artist profile (Miyuki)
-### AI (James)
+### Explain a song's chart run (James)
+**User story:** As a music fan, I want a plain-language explanation of a song's chart run, and answers to my own questions about it, so that I understand how the song is really doing beyond the graphs.
+
+**Primary actor:** Music fan
+
+**Preconditions:** Chart data is loaded.
+
+**Trigger:** The fan enters a song title (and optionally an artist and a question), picks a country, and clicks "Explain".
+
+**Main success scenario:**
+1. The fan enters a song title, optionally an artist and a question, picks a country (Canada by default) and clicks "Explain".
+2. The system finds the song in the chart data.
+3. The system works out the key facts from the song's chart history: current, best and worst rank, trend (rising, fading or steady), biggest jumps and drops, all-time peak, days on the chart, streams, and its rank in Canada, the US, the UK and worldwide.
+4. The system looks up the song's genre (iTunes Search API).
+5. The system asks the AI (Claude) to explain those facts in plain language, and to answer the fan's question if there is one, using only the facts provided.
+6. The system shows the song, the key facts, the explanation and the answer.
+
+**Extensions:**
+- 1a. The title is empty → the system asks the fan to enter a song title.
+- 1b. The question is over 300 characters → the system asks the fan to shorten it.
+- 2a. No song matches → the system shows "Song not found: <title>".
+- 2b. Several different songs match → the system lists up to 5 "title — artist" options so the fan can add the artist.
+- 3a. The song never charted in the chosen country → the system says so and shows where it did chart.
+- 4a. The genre lookup fails → the system continues without a genre.
+- 5a. The AI is unavailable (no key, no internet, error) → the system still shows the key facts and says the explanation is unavailable.
+
+**Classes:** `ExplainSongInteractor`, `ExplainSongController`, `ExplainSongPresenter`, `ExplainSongViewModel`, `ExplainSongView`, entities `Song`, `ChartEntry` and `ChartHistory`.
+
 (Add additional use cases as needed.)
 ---
 ## Minimal Viable Product (MVP)
@@ -56,7 +83,7 @@
 | Eva.        | Look up song history |
 | Oliver      | Compare two songs    |
 | Miyuki      | View artist profile  |
-| James       | AI                   |
+| James       | Explain a song's chart run (AI) |
 ---
 ## Entities
 ### Entity 1
@@ -70,7 +97,7 @@
 ### API #1:
 ### - Name: Anthropic Java AI API (with maven integration)
 ### - Link: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/java
-### - Summarize chart run	and get recommendations
+### - Explains a song's chart run in plain language and answers the fan's question about it
 ### API #2
 ### - Name: JFreeChart
 ### - Link: https://www.jfree.org/jfreechart/
