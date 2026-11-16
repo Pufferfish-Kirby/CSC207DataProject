@@ -5,3 +5,15 @@ target/
 .classpath
 .project
 .settings/
+
+# secrets (the dataset in data/ is intentionally tracked - it's a school project)
+.env
+.env.*
+!.env.example
+__pycache__/
+
+# Codex agent config (local only for now; .claude/ IS shared)
+.codex/
+
+# local copy of the course notes (source: github.com/Pufferfish-Kirby/207-course-notes)
+docs/course-notes/
