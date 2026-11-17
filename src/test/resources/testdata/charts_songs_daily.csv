@@ -1,0 +1,11 @@
+date,country,rank,uri,artist_names,track_name,label,peak_rank,previous_rank,days_on_chart,streams,consecutive_days,entry_status,peak_date,entry_rank,entry_date,release_date,artist_uris
+2026-11-07,ca,3,spotify:track:tx1,Ella Langley,"Choosin' Texas",Label,3,3,5,900000,2,NO_CHANGE,2026-11-07,3,2026-09-10,2026-02-01,spotify:artist:A1
+2026-11-08,ca,2,spotify:track:tx1,Ella Langley,"Choosin' Texas",Label,2,2,5,950000,2,NO_CHANGE,2026-11-08,2,2026-09-10,2026-02-01,spotify:artist:A1
+2026-11-08,us,7,spotify:track:tx1,Ella Langley,"Choosin' Texas",Label,7,7,5,1200000,2,NO_CHANGE,2026-11-08,7,2026-09-10,2026-02-01,spotify:artist:A1
+2026-11-08,ca,20,spotify:track:be1,Ella Langley,Be Her,Label,20,20,5,400000,2,NO_CHANGE,2026-11-08,20,2026-09-10,2026-03-01,spotify:artist:A1
+2026-11-08,ca,30,spotify:track:d1,Brad Paisley,Dead Fresh,Label,30,30,5,300000,2,NO_CHANGE,2026-11-08,30,2026-09-10,2026-04-01,spotify:artist:A2
+2026-11-08,ca,40,spotify:track:b1,Dominic Fike,Babydoll,Label,40,40,5,250000,2,NO_CHANGE,2026-11-08,40,2026-09-10,2026-05-01,spotify:artist:A3
+2026-11-08,ca,50,spotify:track:b2,Ari Abdul,Babydoll,Label,50,50,5,200000,2,NO_CHANGE,2026-11-08,50,2026-09-10,2026-06-01,spotify:artist:A4
+2026-11-08,ca,60,spotify:track:f1,Dexter and The Moonrocks,Freakin’ Out,Label,60,60,5,150000,2,NO_CHANGE,2026-11-08,60,2026-09-10,2026-07-01,spotify:artist:A5
+2026-11-08,ca,70,spotify:track:t1,"Tyler, The Creator|Kali Uchis",See You Again,Label,70,70,5,100000,2,NO_CHANGE,2026-11-08,70,2026-09-10,2026-08-01,spotify:artist:A6|spotify:artist:A7
+2026-11-08,ca,12,spotify:track:d2,Brad Paisley,Dead Fresh,Label,12,12,5,,2,NO_CHANGE,,12,2026-09-10,2026-04-01,spotify:artist:A2
