@@ -122,7 +122,8 @@ public class CsvChartDataAccessObject implements ExplainSongDataAccessInterface 
           .ifPresent(best -> bestRanks.put(song, best));
     }
     List<Song> result = new ArrayList<>(bestRanks.keySet());
-    result.sort(Comparator.comparing(bestRanks::get));
+    result.sort(
+        Comparator.comparing((Song song) -> bestRanks.get(song)).thenComparing(Song::title));
     return result;
   }
 

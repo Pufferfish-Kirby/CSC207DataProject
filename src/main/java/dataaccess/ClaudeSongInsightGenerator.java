@@ -2,8 +2,8 @@ package dataaccess;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.errors.AnthropicException;
 import com.anthropic.errors.AnthropicIoException;
-import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.errors.RateLimitException;
 import com.anthropic.errors.UnauthorizedException;
 import com.anthropic.models.messages.ContentBlock;
@@ -65,15 +65,30 @@ public class ClaudeSongInsightGenerator implements SongInsightGenerator {
     try {
       Message message = getClient().messages().create(params);
       return extractText(message);
-    } catch (UnauthorizedException e) {
-      throw new InsightUnavailableException("the API key was rejected");
-    } catch (RateLimitException e) {
-      throw new InsightUnavailableException("too many requests, try again in a minute");
-    } catch (AnthropicIoException e) {
-      throw new InsightUnavailableException("could not reach the AI service (check your internet)");
-    } catch (AnthropicServiceException e) {
-      throw new InsightUnavailableException("the AI service returned an error");
+    } catch (AnthropicException e) {
+      throw new InsightUnavailableException(failureMessage(e));
     }
+  }
+
+  /**
+   * Turns any SDK error into a short, user-safe reason. Every SDK exception, including ones that do
+   * not extend the service exception, ends up here so the generator only ever throws {@link
+   * InsightUnavailableException}.
+   *
+   * @param e the SDK error
+   * @return the reason to show the fan
+   */
+  static String failureMessage(AnthropicException e) {
+    if (e instanceof UnauthorizedException) {
+      return "the API key was rejected";
+    }
+    if (e instanceof RateLimitException) {
+      return "too many requests, try again in a minute";
+    }
+    if (e instanceof AnthropicIoException) {
+      return "could not reach the AI service (check your internet)";
+    }
+    return "the AI service returned an error";
   }
 
   private synchronized AnthropicClient getClient() {
@@ -120,8 +135,38 @@ public class ClaudeSongInsightGenerator implements SongInsightGenerator {
         "Current rank",
         facts.chartedInCountry() ? value(facts.currentRank()) : "not on this chart in the period");
     line(sb, "Best rank in period", value(facts.bestRank()));
+    line(sb, "Worst rank in period", value(facts.worstRank()));
+    line(sb, "Days charted in period", String.valueOf(facts.daysCharted()));
     line(sb, "Trend", trend(facts.trend()));
+    if (facts.trendWindowDays() > 0) {
+      line(
+          sb,
+          "Trend window",
+          "last "
+              + facts.trendWindowDays()
+              + " days vs. the "
+              + facts.trendWindowDays()
+              + " before");
+    }
     line(sb, "Biggest jump", move(facts.biggestJump()));
+    line(sb, "Biggest drop", move(facts.biggestDrop()));
+    if (facts.currentStreak() > 0) {
+      line(sb, "Current streak", facts.currentStreak() + " days in a row");
+    }
+    if (facts.reEntry()) {
+      line(sb, "Re-entered the chart in the period", "yes");
+    }
+    if (facts.song().releaseDate() != null && facts.daysSinceRelease() != null) {
+      line(
+          sb,
+          "Release date",
+          date(facts.song().releaseDate())
+              + " ("
+              + facts.daysSinceRelease()
+              + " days before "
+              + date(facts.windowEnd())
+              + ")");
+    }
     line(
         sb,
         "All-time peak",
@@ -135,7 +180,7 @@ public class ClaudeSongInsightGenerator implements SongInsightGenerator {
         facts.totalStreams() == null
             ? NOT_AVAILABLE
             : String.format(Locale.ENGLISH, "%,d", facts.totalStreams()));
-    line(sb, "Around the world", world(facts.latestRankByCountry()));
+    line(sb, "Around the world", world(facts.latestRankByCountry(), facts.bestRankByCountry()));
     List<String> others = facts.otherSongsByArtist();
     line(
         sb,
@@ -181,15 +226,22 @@ public class ClaudeSongInsightGenerator implements SongInsightGenerator {
     return "#" + move.fromRank() + " → #" + move.toRank() + " on " + date(move.date());
   }
 
-  private static String world(Map<Country, Integer> ranks) {
-    if (ranks == null) {
+  private static String world(Map<Country, Integer> ranks, Map<Country, Integer> bests) {
+    if (ranks == null || bests == null) {
       return NOT_AVAILABLE;
     }
     return Arrays.stream(Country.values())
         .map(
             country -> {
               Integer rank = ranks.get(country);
-              return country.displayName() + (rank == null ? " not charting" : " #" + rank);
+              Integer best = bests.get(country);
+              if (rank != null) {
+                return country.displayName() + " #" + rank;
+              }
+              if (best != null) {
+                return country.displayName() + " best #" + best + " (left the chart)";
+              }
+              return country.displayName() + " not charting";
             })
         .collect(Collectors.joining(" · "));
   }

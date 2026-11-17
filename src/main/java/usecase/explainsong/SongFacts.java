@@ -12,7 +12,8 @@ import java.util.Map;
  * @param song the song
  * @param country the country the facts are about
  * @param genre the genre, or null if unknown
- * @param windowStart the earliest chart date in the data
+ * @param windowStart the song's first chart date in any country (the latest date if it never
+ *     charted)
  * @param windowEnd the latest chart date for the country
  * @param chartedInCountry whether the song charted in the country at all
  * @param currentRank the rank on the latest chart date, or null if not on it
@@ -20,6 +21,7 @@ import java.util.Map;
  * @param worstRank the worst rank in the data window, or null if never charted
  * @param daysCharted the number of days charted in the data window
  * @param trend the recent rank direction
+ * @param trendWindowDays the days in each half of the trend comparison, or 0 if not enough data
  * @param biggestJump the largest one-day climb, or null if none
  * @param biggestDrop the largest one-day fall, or null if none
  * @param allTimePeakRank the best rank ever reached, or null if never charted
@@ -30,6 +32,7 @@ import java.util.Map;
  * @param daysSinceRelease the days from release to the latest chart date, or null if unknown
  * @param totalStreams the streams summed over the window, or null if unknown
  * @param latestRankByCountry the rank on each country's latest date, null where not charting
+ * @param bestRankByCountry the best rank in the window in each country, null where never charted
  * @param otherSongsByArtist titles of the artist's other charting songs
  */
 public record SongFacts(
@@ -44,6 +47,7 @@ public record SongFacts(
     Integer worstRank,
     int daysCharted,
     Trend trend,
+    int trendWindowDays,
     RankMove biggestJump,
     RankMove biggestDrop,
     Integer allTimePeakRank,
@@ -54,4 +58,5 @@ public record SongFacts(
     Long daysSinceRelease,
     Long totalStreams,
     Map<Country, Integer> latestRankByCountry,
+    Map<Country, Integer> bestRankByCountry,
     List<String> otherSongsByArtist) {}

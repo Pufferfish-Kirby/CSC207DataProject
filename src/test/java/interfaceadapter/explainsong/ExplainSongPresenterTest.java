@@ -53,6 +53,15 @@ class ExplainSongPresenterTest {
     return ranks;
   }
 
+  private static Map<Country, Integer> bestWorld() {
+    Map<Country, Integer> ranks = new EnumMap<>(Country.class);
+    ranks.put(Country.CANADA, 1);
+    ranks.put(Country.US, 2);
+    ranks.put(Country.UK, null);
+    ranks.put(Country.GLOBAL, 3);
+    return ranks;
+  }
+
   private static SongFacts chartedFacts(Integer currentRank, int streak, boolean reEntry) {
     return new SongFacts(
         song(),
@@ -66,6 +75,7 @@ class ExplainSongPresenterTest {
         3,
         50,
         Trend.RISING,
+        7,
         new RankMove(LocalDate.of(2026, 10, 2), 9, 3),
         new RankMove(LocalDate.of(2026, 10, 20), 2, 6),
         1,
@@ -76,6 +86,7 @@ class ExplainSongPresenterTest {
         99L,
         1234567L,
         world(),
+        bestWorld(),
         List.of("Other One", "Other Two"));
   }
 
@@ -92,6 +103,7 @@ class ExplainSongPresenterTest {
         null,
         0,
         Trend.NOT_ENOUGH_DATA,
+        0,
         null,
         null,
         null,
@@ -102,6 +114,7 @@ class ExplainSongPresenterTest {
         null,
         null,
         world(),
+        bestWorld(),
         List.of());
   }
 
@@ -178,6 +191,7 @@ class ExplainSongPresenterTest {
             3,
             50,
             trend,
+            7,
             null,
             null,
             null,
@@ -188,6 +202,7 @@ class ExplainSongPresenterTest {
             null,
             null,
             world(),
+            bestWorld(),
             List.of());
     List<String> lines = success(facts, "ok", null).getKeyFacts();
     assertFalse(lines.stream().anyMatch(l -> l.startsWith("Biggest")));
@@ -196,6 +211,78 @@ class ExplainSongPresenterTest {
     assertFalse(lines.stream().anyMatch(l -> l.startsWith("Streams")));
     assertFalse(lines.stream().anyMatch(l -> l.startsWith("Also by")));
     return lines.get(1);
+  }
+
+  @Test
+  void world_songThatLeftAChartShowsBestRank() {
+    Map<Country, Integer> latest = world();
+    latest.put(Country.US, null);
+    SongFacts base = chartedFacts(1, 5, false);
+    SongFacts facts =
+        new SongFacts(
+            base.song(),
+            base.country(),
+            base.genre(),
+            base.windowStart(),
+            base.windowEnd(),
+            true,
+            1,
+            1,
+            3,
+            50,
+            Trend.RISING,
+            7,
+            null,
+            null,
+            null,
+            null,
+            null,
+            5,
+            false,
+            null,
+            null,
+            latest,
+            bestWorld(),
+            List.of());
+    List<String> lines = success(facts, "ok", null).getKeyFacts();
+    assertTrue(
+        lines.contains(
+            "Around the world: Canada #1 · US best #2 (left the chart)"
+                + " · UK not charting · Global #12"));
+  }
+
+  @Test
+  void trendLine_usesCarriedWindowDays() {
+    SongFacts base = chartedFacts(1, 5, false);
+    SongFacts facts =
+        new SongFacts(
+            base.song(),
+            base.country(),
+            base.genre(),
+            base.windowStart(),
+            base.windowEnd(),
+            true,
+            1,
+            1,
+            3,
+            50,
+            Trend.RISING,
+            5,
+            null,
+            null,
+            null,
+            null,
+            null,
+            5,
+            false,
+            null,
+            null,
+            world(),
+            bestWorld(),
+            List.of());
+    assertEquals(
+        "Trend: rising (last 5 days vs. the 5 before)",
+        success(facts, "ok", null).getKeyFacts().get(1));
   }
 
   @Test

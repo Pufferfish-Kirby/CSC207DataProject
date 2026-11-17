@@ -18,7 +18,6 @@ public class ExplainSongPresenter implements ExplainSongOutputBoundary {
   private static final DateTimeFormatter DATE_FORMAT =
       DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
   private static final String SEPARATOR = " · ";
-  private static final String TREND_WINDOW = " (last 7 days vs. the 7 before)";
 
   private final ExplainSongViewModel viewModel;
   private final NumberFormat numbers = NumberFormat.getIntegerInstance(Locale.ENGLISH);
@@ -125,10 +124,16 @@ public class ExplainSongPresenter implements ExplainSongOutputBoundary {
   }
 
   private static String trendLine(SongFacts facts) {
+    String window =
+        " (last "
+            + facts.trendWindowDays()
+            + " days vs. the "
+            + facts.trendWindowDays()
+            + " before)";
     return switch (facts.trend()) {
-      case RISING -> "Trend: rising" + TREND_WINDOW;
-      case FADING -> "Trend: fading" + TREND_WINDOW;
-      case STEADY -> "Trend: steady" + TREND_WINDOW;
+      case RISING -> "Trend: rising" + window;
+      case FADING -> "Trend: fading" + window;
+      case STEADY -> "Trend: steady" + window;
       case NOT_ENOUGH_DATA -> "Trend: not enough days to tell";
     };
   }
@@ -192,7 +197,15 @@ public class ExplainSongPresenter implements ExplainSongOutputBoundary {
     List<String> parts = new ArrayList<>();
     for (Country country : Country.values()) {
       Integer rank = facts.latestRankByCountry().get(country);
-      parts.add(country.displayName() + (rank == null ? " not charting" : " #" + rank));
+      Integer best = facts.bestRankByCountry().get(country);
+      String name = country.displayName();
+      if (rank != null) {
+        parts.add(name + " #" + rank);
+      } else if (best != null) {
+        parts.add(name + " best #" + best + " (left the chart)");
+      } else {
+        parts.add(name + " not charting");
+      }
     }
     return "Around the world: " + String.join(SEPARATOR, parts);
   }

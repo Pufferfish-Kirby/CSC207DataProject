@@ -87,7 +87,7 @@
 ---
 ## Entities
 ### Song
-One song on the charts, identified by its Spotify link, with its title, artists, release date and genre.
+One song on the charts, identified by its Spotify link, with its title, artists and release date (the genre comes from the iTunes lookup and travels with the song's chart facts).
 ### ChartEntry
 One song's position on one day's chart: the date, rank and number of streams.
 ### ChartHistory

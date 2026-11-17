@@ -25,7 +25,7 @@ public class ExplainSongInteractor implements ExplainSongInputBoundary {
   private final GenreDataAccessInterface genres;
   private final SongInsightGenerator generator;
   private final ExplainSongOutputBoundary presenter;
-  private final SongFactsCalculator calculator = new SongFactsCalculator();
+  private final SongFactsCalculator calculator;
 
   /**
    * Creates the interactor.
@@ -44,6 +44,7 @@ public class ExplainSongInteractor implements ExplainSongInputBoundary {
     this.genres = genres;
     this.generator = generator;
     this.presenter = presenter;
+    this.calculator = new SongFactsCalculator();
   }
 
   @Override

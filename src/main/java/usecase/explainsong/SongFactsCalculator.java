@@ -56,6 +56,7 @@ public class SongFactsCalculator {
         charted ? history.worstRank() : null,
         history.daysCharted(),
         trend(entries),
+        trendWindowDays(entries),
         biggestMove(entries, true),
         biggestMove(entries, false),
         charted ? history.latest().peakRank() : null,
@@ -66,6 +67,7 @@ public class SongFactsCalculator {
         song.releaseDate() == null ? null : ChronoUnit.DAYS.between(song.releaseDate(), last),
         totalStreams(entries),
         latestRanks(histories, latestDates),
+        bestRanks(histories),
         List.copyOf(otherSongsByArtist));
   }
 
@@ -77,10 +79,16 @@ public class SongFactsCalculator {
         .orElse(last);
   }
 
+  /** Days in each half of the trend comparison, or 0 when there are too few charted days. */
+  private static int trendWindowDays(List<ChartEntry> entries) {
+    int k = Math.min(TREND_WINDOW_DAYS, entries.size() / 2);
+    return k < MIN_TREND_DAYS ? 0 : k;
+  }
+
   private static Trend trend(List<ChartEntry> entries) {
     int n = entries.size();
-    int k = Math.min(TREND_WINDOW_DAYS, n / 2);
-    if (k < MIN_TREND_DAYS) {
+    int k = trendWindowDays(entries);
+    if (k == 0) {
       return Trend.NOT_ENOUGH_DATA;
     }
     double previous = meanRank(entries.subList(n - 2 * k, n - k));
@@ -133,6 +141,15 @@ public class SongFactsCalculator {
       ChartHistory h = histories.get(c);
       boolean onLatest = h != null && !h.isEmpty() && h.latest().date().equals(latestDates.get(c));
       ranks.put(c, onLatest ? h.latest().rank() : null);
+    }
+    return Collections.unmodifiableMap(ranks);
+  }
+
+  private static Map<Country, Integer> bestRanks(Map<Country, ChartHistory> histories) {
+    Map<Country, Integer> ranks = new EnumMap<>(Country.class);
+    for (Country c : Country.values()) {
+      ChartHistory h = histories.get(c);
+      ranks.put(c, h == null || h.isEmpty() ? null : h.bestRank());
     }
     return Collections.unmodifiableMap(ranks);
   }

@@ -99,9 +99,44 @@ class SongFactsCalculatorTest {
   }
 
   @Test
+  void fullRun_comparesSevenDaysAgainstSevenBefore() {
+    assertEquals(7, facts(run(concat(repeat(10, 7), repeat(5, 7)))).trendWindowDays());
+  }
+
+  @Test
+  void shortRun_capsWindowAtHalfTheDays() {
+    SongFacts facts = facts(run(concat(repeat(10, 5), repeat(5, 5))));
+    assertEquals(5, facts.trendWindowDays());
+    assertEquals(Trend.RISING, facts.trend());
+  }
+
+  @Test
+  void bestRankByCountry_coversCountriesThatLeftTheChart() {
+    Map<Country, ChartHistory> histories = new EnumMap<>(Country.class);
+    for (Country c : Country.values()) {
+      List<ChartEntry> entries =
+          c == Country.US
+              ? List.of(
+                  new ChartEntry(
+                      LATEST.minusDays(14), Country.US, 6, null, 4, LATEST, 5, 5, "NO_CHANGE"),
+                  new ChartEntry(
+                      LATEST.minusDays(13), Country.US, 3, null, 4, LATEST, 5, 5, "NO_CHANGE"))
+              : List.of();
+      histories.put(c, new ChartHistory(SONG, c, entries));
+    }
+    SongFacts facts =
+        calculator.calculate(SONG, Country.CANADA, histories, latestDates(), null, List.of());
+    assertEquals(3, facts.bestRankByCountry().get(Country.US));
+    assertNull(facts.latestRankByCountry().get(Country.US));
+    assertNull(facts.bestRankByCountry().get(Country.CANADA));
+    assertEquals(List.of(Country.values()), List.copyOf(facts.bestRankByCountry().keySet()));
+  }
+
+  @Test
   void shortRun_notEnoughData_noMoves() {
     SongFacts facts = facts(run(5, 5, 5));
     assertEquals(Trend.NOT_ENOUGH_DATA, facts.trend());
+    assertEquals(0, facts.trendWindowDays());
     assertNull(facts.biggestJump());
     assertNull(facts.biggestDrop());
   }
