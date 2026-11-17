@@ -35,6 +35,12 @@
             <artifactId>anthropic-java</artifactId>
             <version>3.8.0</version>
         </dependency>
+        <!-- JSON parsing for iTunes Search API responses (genre lookup). -->
+        <dependency>
+            <groupId>org.json</groupId>
+            <artifactId>json</artifactId>
+            <version>20260814</version>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
