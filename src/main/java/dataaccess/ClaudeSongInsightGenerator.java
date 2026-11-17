@@ -1,0 +1,196 @@
+package dataaccess;
+
+import com.anthropic.client.AnthropicClient;
+import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.errors.AnthropicIoException;
+import com.anthropic.errors.AnthropicServiceException;
+import com.anthropic.errors.RateLimitException;
+import com.anthropic.errors.UnauthorizedException;
+import com.anthropic.models.messages.ContentBlock;
+import com.anthropic.models.messages.Message;
+import com.anthropic.models.messages.MessageCreateParams;
+import com.anthropic.models.messages.OutputConfig;
+import com.anthropic.models.messages.StopReason;
+import com.anthropic.models.messages.TextBlock;
+import entity.Country;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import usecase.explainsong.InsightUnavailableException;
+import usecase.explainsong.RankMove;
+import usecase.explainsong.SongFacts;
+import usecase.explainsong.SongInsightGenerator;
+import usecase.explainsong.Trend;
+
+/** Asks Claude to explain a song's chart run, using only the facts it is given. */
+public class ClaudeSongInsightGenerator implements SongInsightGenerator {
+  static final String MODEL = "claude-opus-5-5";
+  static final long MAX_TOKENS = 16000L;
+  static final String SYSTEM_PROMPT =
+      "You explain Spotify chart performance to music fans in plain, friendly language. Use only"
+          + " the facts in the user's message. Do not invent numbers, dates, events, or background"
+          + " about the artist or song, and do not guess at facts that are missing. Write 120 to"
+          + " 200 words in short paragraphs, with no headings or bullet lists. Explain what the"
+          + " numbers mean: whether the song is a lasting hit or a short burst, whether it is"
+          + " rising, fading or steady, and how it compares across countries. If the fan asked a"
+          + " question, end with a paragraph that starts with \"Your question:\" and answer it"
+          + " using only the facts; if the facts cannot answer it, say so honestly.";
+
+  private static final String API_KEY_VARIABLE = "ANTHROPIC_API_KEY";
+  private static final String NOT_AVAILABLE = "not available";
+  private static final DateTimeFormatter DATE_FORMAT =
+      DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
+
+  private AnthropicClient client;
+
+  @Override
+  public String explain(SongFacts facts, String question) throws InsightUnavailableException {
+    String key = System.getenv(API_KEY_VARIABLE);
+    if (key == null || key.isBlank()) {
+      throw new InsightUnavailableException("no API key is set (" + API_KEY_VARIABLE + ")");
+    }
+    MessageCreateParams params =
+        MessageCreateParams.builder()
+            .model(MODEL)
+            .maxTokens(MAX_TOKENS)
+            .system(SYSTEM_PROMPT)
+            .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW).build())
+            .addUserMessage(buildUserPrompt(facts, question))
+            .build();
+    try {
+      Message message = getClient().messages().create(params);
+      return extractText(message);
+    } catch (UnauthorizedException e) {
+      throw new InsightUnavailableException("the API key was rejected");
+    } catch (RateLimitException e) {
+      throw new InsightUnavailableException("too many requests, try again in a minute");
+    } catch (AnthropicIoException e) {
+      throw new InsightUnavailableException("could not reach the AI service (check your internet)");
+    } catch (AnthropicServiceException e) {
+      throw new InsightUnavailableException("the AI service returned an error");
+    }
+  }
+
+  private synchronized AnthropicClient getClient() {
+    if (client == null) {
+      client = AnthropicOkHttpClient.fromEnv();
+    }
+    return client;
+  }
+
+  private static String extractText(Message message) throws InsightUnavailableException {
+    Optional<StopReason> stop = message.stopReason();
+    if (stop.isPresent() && StopReason.REFUSAL.equals(stop.get())) {
+      throw new InsightUnavailableException("the AI declined to answer");
+    }
+    String text =
+        message.content().stream()
+            .map(ContentBlock::text)
+            .flatMap(Optional::stream)
+            .map(TextBlock::text)
+            .collect(Collectors.joining())
+            .strip();
+    if (text.isEmpty()) {
+      throw new InsightUnavailableException("the AI service returned an error");
+    }
+    return text;
+  }
+
+  /**
+   * Builds the user message holding every fact, one labelled line each.
+   *
+   * @param facts the chart facts
+   * @param question the fan's question, or blank for none
+   * @return the prompt text
+   */
+  static String buildUserPrompt(SongFacts facts, String question) {
+    StringBuilder sb = new StringBuilder();
+    line(sb, "Song", facts.song().title());
+    line(sb, "Artists", String.join(", ", facts.song().artistNames()));
+    line(sb, "Genre", facts.genre() == null ? "unknown" : facts.genre());
+    line(sb, "Country", facts.country().displayName());
+    line(sb, "Period", date(facts.windowStart()) + " to " + date(facts.windowEnd()));
+    line(
+        sb,
+        "Current rank",
+        facts.chartedInCountry() ? value(facts.currentRank()) : "not on this chart in the period");
+    line(sb, "Best rank in period", value(facts.bestRank()));
+    line(sb, "Trend", trend(facts.trend()));
+    line(sb, "Biggest jump", move(facts.biggestJump()));
+    line(
+        sb,
+        "All-time peak",
+        facts.allTimePeakRank() == null
+            ? NOT_AVAILABLE
+            : "#" + facts.allTimePeakRank() + " on " + date(facts.allTimePeakDate()));
+    line(sb, "Days on chart (all time)", value(facts.totalDaysOnChart()));
+    line(
+        sb,
+        "Streams in period",
+        facts.totalStreams() == null
+            ? NOT_AVAILABLE
+            : String.format(Locale.ENGLISH, "%,d", facts.totalStreams()));
+    line(sb, "Around the world", world(facts.latestRankByCountry()));
+    List<String> others = facts.otherSongsByArtist();
+    line(
+        sb,
+        "Other songs by the artist on this chart",
+        others == null || others.isEmpty() ? "none" : String.join(", ", others));
+    sb.append('\n');
+    if (question == null || question.isBlank()) {
+      sb.append("The fan did not ask a question.");
+    } else {
+      sb.append("Fan's question: ").append(question.strip());
+    }
+    return sb.toString();
+  }
+
+  private static void line(StringBuilder sb, String label, String text) {
+    sb.append(label).append(": ").append(text).append('\n');
+  }
+
+  private static String value(Object item) {
+    return item == null ? NOT_AVAILABLE : String.valueOf(item);
+  }
+
+  private static String date(LocalDate date) {
+    return date == null ? NOT_AVAILABLE : DATE_FORMAT.format(date);
+  }
+
+  private static String trend(Trend trend) {
+    if (trend == null) {
+      return NOT_AVAILABLE;
+    }
+    return switch (trend) {
+      case RISING -> "rising";
+      case FADING -> "fading";
+      case STEADY -> "steady";
+      case NOT_ENOUGH_DATA -> "not enough data";
+    };
+  }
+
+  private static String move(RankMove move) {
+    if (move == null) {
+      return NOT_AVAILABLE;
+    }
+    return "#" + move.fromRank() + " → #" + move.toRank() + " on " + date(move.date());
+  }
+
+  private static String world(Map<Country, Integer> ranks) {
+    if (ranks == null) {
+      return NOT_AVAILABLE;
+    }
+    return Arrays.stream(Country.values())
+        .map(
+            country -> {
+              Integer rank = ranks.get(country);
+              return country.displayName() + (rank == null ? " not charting" : " #" + rank);
+            })
+        .collect(Collectors.joining(" · "));
+  }
+}
