@@ -27,11 +27,6 @@ public class ItunesGenreDataAccessObject implements GenreDataAccessInterface {
   private static final int RESULT_LIMIT = 5;
   private static final long TIMEOUT_SECONDS = 5;
   private static final int HTTP_OK = 200;
-  private static final int RIGHT_QUOTE_CODE = 0x2019;
-  private static final int LEFT_QUOTE_CODE = 0x2018;
-  private static final char RIGHT_QUOTE = (char) RIGHT_QUOTE_CODE;
-  private static final char LEFT_QUOTE = (char) LEFT_QUOTE_CODE;
-  private static final char APOSTROPHE = 0x27;
 
   private final HttpClient client =
       HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(TIMEOUT_SECONDS)).build();
@@ -107,9 +102,6 @@ public class ItunesGenreDataAccessObject implements GenreDataAccessInterface {
     if (name == null) {
       return "";
     }
-    return name.trim()
-        .toLowerCase(Locale.ROOT)
-        .replace(RIGHT_QUOTE, APOSTROPHE)
-        .replace(LEFT_QUOTE, APOSTROPHE);
+    return name.trim().toLowerCase(Locale.ROOT).replace('’', '\'').replace('‘', '\'');
   }
 }
