@@ -19,7 +19,7 @@ public class ExplainSongInteractor implements ExplainSongInputBoundary {
   /** The most other songs by the same artist passed to the facts. */
   public static final int MAX_OTHER_SONGS = 5;
 
-  private static final String EM_DASH = " \u2014 "; // em dash between title and artists
+  private static final String EM_DASH = " — ";
 
   private final ExplainSongDataAccessInterface dataAccess;
   private final GenreDataAccessInterface genres;

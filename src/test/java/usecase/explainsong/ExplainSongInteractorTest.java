@@ -19,7 +19,7 @@ class ExplainSongInteractorTest {
   private static final Song SONG =
       new Song("uri:song", "Song", List.of("A"), List.of("uri:a"), LocalDate.of(2026, 1, 1));
 
-  private static final String EM_DASH = " \u2014 "; // em dash
+  private static final String EM_DASH = " — ";
 
   private FakeDataAccess dataAccess;
   private FakeGenre genre;
