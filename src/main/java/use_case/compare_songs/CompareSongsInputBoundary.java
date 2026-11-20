@@ -1,0 +1,7 @@
+package use_case.compare_songs;
+
+/** The action exposed by the song comparison use case. */
+public interface CompareSongsInputBoundary {
+  /** Validates the input and prepares the comparison or a message for the fan. */
+  void execute(CompareSongsInputData input);
+}
