@@ -410,3 +410,31 @@ iTunes already gives genres (#15).
 **Bad side**
 - If we later want something only Spotify has, we'll need to create a developer app and share its
   keys safely (in `.env`, never in code). James's Premium account makes that possible.
+
+## 18. Send every AI request through a proxy, and let the AI think a bit harder
+
+**The situation.** The app sent each request straight to Claude. Clicking "Explain" twice on the
+same song paid for two identical answers, and the missing-key check lived inside the class that
+talks to Claude.
+
+**The choice.** A new class, `SongInsightProxy`, stands in front of the real Claude class. It looks
+the same from the outside (it implements the same `SongInsightGenerator` interface). This is the
+Proxy design pattern. Before anything reaches the AI, it:
+1. stops right away if no API key is set,
+2. gives back the saved answer if the same song facts and question were already asked,
+3. lets only one request through at a time, so a double click waits and then gets the saved answer.
+
+Failed requests are not saved, so trying again later can still work. We also raised the AI's effort
+setting (how much it thinks before writing) from low to medium.
+
+**Good side**
+- Repeat questions are free and instant.
+- The use case doesn't know the proxy exists. `Main` just wraps the real class in it, so the
+  Dependency Rule is untouched.
+- The proxy can be tested with a fake writer, with no internet and no key.
+
+**Bad side**
+- Saved answers only last until the app closes, and only an exact repeat is reused.
+- Medium effort is a little slower and costs a little more per explanation than low.
+- The key check now happens in two places. The Claude class keeps a backup check so it is still
+  safe if someone uses it without the proxy.

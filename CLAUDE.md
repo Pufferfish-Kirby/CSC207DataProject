@@ -44,17 +44,20 @@ The one rule is the **Dependency Rule**: source-code dependencies point inward o
 never import outer ones. Information flows outward through interfaces (Dependency Inversion).
 
 ```
-Frameworks & Drivers   view/ (Swing, JFreeChart), data_access/ (CSV, Claude API client)
-Interface Adapters     interface_adapter/<feature>/  Controller, Presenter, ViewModel
-Use Cases              use_case/<feature>/           Interactor, InputData, OutputData,
+Frameworks & Drivers   view/ (Swing, JFreeChart), dataaccess/ (CSV, Claude API client)
+Interface Adapters     interfaceadapter/<feature>/   Controller, Presenter, ViewModel
+Use Cases              usecase/<feature>/            Interactor, InputData, OutputData,
                                                      InputBoundary, OutputBoundary,
                                                      DataAccessInterface
 Entities               entity/                       Song, Artist, ChartEntry, ...
 Main component         app/                          builds and wires everything
 ```
 
-Packages (lowercase, under `src/main/java`): `entity`, `use_case.<feature>`,
-`interface_adapter.<feature>`, `data_access`, `view`, `app`.
+Packages (under `src/main/java`): `entity`, `usecase.<feature>`, `interfaceadapter.<feature>`,
+`dataaccess`, `view`, `app`. **No underscores**: Checkstyle's `PackageName` rule
+(`^[a-z]+(\.[a-z][a-z0-9]*)*$`) fails the build on `use_case` or `explain_song`. Feature packages
+are one lowercase word, for example `usecase.explainsong`. Method names also need a lowercase
+second character (`getX`, not `aX`). Test method names may use underscores.
 
 Flow of one interaction (never return values to the controller):
 View → Controller → InputBoundary (Interactor) → DataAccessInterface → Entities →
@@ -62,10 +65,10 @@ OutputBoundary (Presenter) → ViewModel → View.
 
 Rules:
 - **Entities** know nothing about Swing, CSV, HTTP, or any other layer. They enforce business rules.
-- **Interactors** depend only on entities and interfaces defined in `use_case`. They never touch
+- **Interactors** depend only on entities and interfaces defined in `usecase`. They never touch
   Swing, `java.io` files, or the Claude SDK directly.
-- **Interfaces belong to the layer that uses them.** `DataAccessInterface` lives in `use_case`,
-  implemented in `data_access`. `OutputBoundary` lives in `use_case`, implemented by the Presenter.
+- **Interfaces belong to the layer that uses them.** `DataAccessInterface` lives in `usecase`,
+  implemented in `dataaccess`. `OutputBoundary` lives in `usecase`, implemented by the Presenter.
 - **Controllers** convert raw UI input to InputData and call the InputBoundary. **Presenters** turn
   OutputData into strings/numbers in the ViewModel. **Views** only read ViewModels.
 - **InputBoundary methods return `void`.** Results never return to the controller; the interactor
@@ -141,10 +144,17 @@ Verified facts (checked 2026-11-16, 0 malformed rows):
 
 ## External APIs (verified 2026-11-16)
 
-1. **Anthropic Java SDK** — `com.anthropic:anthropic-java:3.8.0` (Maven Central, current). Summarize
-   a chart run and give recommendations. Reads `ANTHROPIC_API_KEY` from the environment. Put it
-   behind a use-case interface (e.g. `ChartSummarizer`); default to a cheap model such as
-   `claude-haiku-5-5`. Handle network/auth failure gracefully in the presenter (no stack traces in UI).
+1. **Anthropic Java SDK** — `com.anthropic:anthropic-java:3.8.0` (Maven Central, current). Explains a
+   song's chart run (James's feature). Reads `ANTHROPIC_API_KEY` from the environment. It sits
+   behind `usecase.explainsong.SongInsightGenerator`. Model `claude-opus-5-5` at effort `MEDIUM`
+   (thinking is always on for this model; never send disabled thinking or a budget, both are 400s).
+   **Every AI call goes through `dataaccess.SongInsightProxy`** (Proxy pattern): it checks the key,
+   reuses saved answers for the same facts and question, and allows one request at a time. `Main`
+   wraps `ClaudeSongInsightGenerator` in it; never wire the real generator in directly.
+   Switching to `claude-haiku-5-5` is the user's call, not ours. Check `stopReason` for refusal.
+   Catch the SDK's typed exceptions (`com.anthropic.errors.*`: `UnauthorizedException`,
+   `RateLimitException`, `AnthropicIoException`, base `AnthropicServiceException`) and turn them
+   into a short message. Never show a stack trace in the UI.
 2. **JFreeChart** — `org.jfree:jfreechart:1.5.6` (current). Line chart for rank history, bar chart
    for comparisons; embed via `ChartPanel` in Swing. Lives in `view/` only.
 3. **Cover art needs no API.** `artwork.csv` has direct `i.scdn.co` image URLs (spot-checked: HTTP
@@ -153,7 +163,7 @@ Verified facts (checked 2026-11-16, 0 malformed rows):
    no key. Source of **genre** (`primaryGenreName`), since no CSV has genres. Rate-limited (roughly
    20 calls per minute), so cache results and never look up hundreds of songs at once. Matches by
    name, not Spotify ID, so check that the artist matches. Lives behind a use-case interface
-   (for example `GenreDataAccessInterface`) in `data_access/`.
+   (for example `GenreDataAccessInterface`) in `dataaccess/`.
 5. **Spotify Web API: not used** (DECISIONS #17). Duplicate IDs are resolved from
    `songs.csv.all_uris`: map any uri to its `track_uri`.
 6. **commons-csv 1.14.1** for the dataset; **JUnit 5.10.2** for tests. The course also teaches OkHttp
@@ -172,3 +182,24 @@ Verified facts (checked 2026-11-16, 0 malformed rows):
 - Don't commit or push unless asked. Run `mvn verify` before saying work is done.
 - Prefer the smallest change that fits the architecture; if a change needs an inner layer to import
   an outer one, the design is wrong — add an interface instead.
+- **Check before editing, not after.** Before changing code, check the plan against the Dependency
+  Rule and each SOLID letter (especially LSP when moving logic between an interface's
+  implementations). Say what was checked.
+
+## Lessons learned (self-updating)
+
+This file learns. **Whenever Claude makes a mistake, has a lapse in judgement, or notices a weird
+pattern it missed earlier, it adds an entry here in the same session**, without being asked, and
+it may also fix the rule above that should have prevented it. Keep each entry short and plain:
+what went wrong, why, and the rule that prevents it next time. Newest first.
+
+- **2026-11-20: Edited before checking SOLID.** Removed the API key check from
+  `ClaudeSongInsightGenerator` because the new proxy would do it. Alone, the class could then
+  crash instead of throwing `InsightUnavailableException`, breaking its interface's promise (LSP).
+  Caught only when the user asked "did you double check?". Rule: every implementation of an
+  interface must keep the interface's promise on its own, even if a wrapper usually protects it.
+- **2026-11-16 (caught 2026-11-20): Chart rules sat in the use case layer.** Trend, biggest moves
+  and totals were written in `usecase.explainsong.SongFactsCalculator` instead of the `ChartHistory`
+  entity. Rules about a chart run that any feature would agree on are enterprise rules and belong
+  in `entity/`. Rule: before putting logic in a use case, ask "would this still be true if this
+  screen did not exist?" If yes, it goes in an entity.

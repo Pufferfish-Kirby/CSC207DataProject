@@ -41,25 +41,34 @@ public class ClaudeSongInsightGenerator implements SongInsightGenerator {
           + " question, end with a paragraph that starts with \"Your question:\" and answer it"
           + " using only the facts; if the facts cannot answer it, say so honestly.";
 
-  private static final String API_KEY_VARIABLE = "ANTHROPIC_API_KEY";
+  /** How hard the model thinks before answering. Medium trades a little speed for better text. */
+  static final OutputConfig.Effort EFFORT = OutputConfig.Effort.MEDIUM;
+
+  /** The environment variable that holds the Anthropic API key. */
+  public static final String API_KEY_VARIABLE = "ANTHROPIC_API_KEY";
+
   private static final String NOT_AVAILABLE = "not available";
   private static final DateTimeFormatter DATE_FORMAT =
       DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
 
   private AnthropicClient client;
 
+  /**
+   * Sends the facts to Claude. The app calls this through {@link SongInsightProxy}, which checks
+   * the API key and reuses earlier answers first. The key check here is a backup, so this class
+   * still keeps the interface's promise when used on its own.
+   */
   @Override
   public String explain(SongFacts facts, String question) throws InsightUnavailableException {
-    String key = System.getenv(API_KEY_VARIABLE);
-    if (key == null || key.isBlank()) {
-      throw new InsightUnavailableException("no API key is set (" + API_KEY_VARIABLE + ")");
+    if (!SongInsightProxy.hasKey(System.getenv(API_KEY_VARIABLE))) {
+      throw new InsightUnavailableException(SongInsightProxy.NO_KEY_MESSAGE);
     }
     MessageCreateParams params =
         MessageCreateParams.builder()
             .model(MODEL)
             .maxTokens(MAX_TOKENS)
             .system(SYSTEM_PROMPT)
-            .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW).build())
+            .outputConfig(OutputConfig.builder().effort(EFFORT).build())
             .addUserMessage(buildUserPrompt(facts, question))
             .build();
     try {

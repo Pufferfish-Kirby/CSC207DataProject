@@ -3,6 +3,7 @@ package app;
 import dataaccess.ClaudeSongInsightGenerator;
 import dataaccess.CsvChartDataAccessObject;
 import dataaccess.ItunesGenreDataAccessObject;
+import dataaccess.SongInsightProxy;
 import interfaceadapter.explainsong.ExplainSongController;
 import interfaceadapter.explainsong.ExplainSongPresenter;
 import interfaceadapter.explainsong.ExplainSongViewModel;
@@ -51,7 +52,9 @@ public class Main {
         new ExplainSongInteractor(
             chartData,
             new ItunesGenreDataAccessObject(),
-            new ClaudeSongInsightGenerator(),
+            new SongInsightProxy(
+                new ClaudeSongInsightGenerator(),
+                System.getenv(ClaudeSongInsightGenerator.API_KEY_VARIABLE)),
             presenter);
     ExplainSongController controller = new ExplainSongController(interactor);
 
