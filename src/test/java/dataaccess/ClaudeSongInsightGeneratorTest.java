@@ -8,15 +8,15 @@ import com.anthropic.errors.AnthropicInvalidDataException;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicRetryableException;
 import entity.Country;
+import entity.RankMove;
 import entity.Song;
+import entity.Trend;
 import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import usecase.explainsong.RankMove;
 import usecase.explainsong.SongFacts;
-import usecase.explainsong.Trend;
 
 class ClaudeSongInsightGeneratorTest {
   private static SongFacts facts(String genre, boolean charted, Integer currentRank) {

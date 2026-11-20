@@ -1,6 +1,7 @@
 package interfaceadapter.explainsong;
 
 import entity.Country;
+import entity.RankMove;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -9,7 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import usecase.explainsong.ExplainSongOutputBoundary;
 import usecase.explainsong.ExplainSongOutputData;
-import usecase.explainsong.RankMove;
 import usecase.explainsong.SongFacts;
 
 /** Turns explain-song output data into the text the screen shows. */

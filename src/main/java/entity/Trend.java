@@ -1,4 +1,4 @@
-package usecase.explainsong;
+package entity;
 
 /** The direction a song's recent chart ranks are moving. */
 public enum Trend {

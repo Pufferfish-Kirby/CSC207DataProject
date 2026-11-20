@@ -13,6 +13,8 @@ import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.TextBlock;
 import entity.Country;
+import entity.RankMove;
+import entity.Trend;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
@@ -22,10 +24,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import usecase.explainsong.InsightUnavailableException;
-import usecase.explainsong.RankMove;
 import usecase.explainsong.SongFacts;
 import usecase.explainsong.SongInsightGenerator;
-import usecase.explainsong.Trend;
 
 /** Asks Claude to explain a song's chart run, using only the facts it is given. */
 public class ClaudeSongInsightGenerator implements SongInsightGenerator {

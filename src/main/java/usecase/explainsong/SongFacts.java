@@ -1,7 +1,9 @@
 package usecase.explainsong;
 
 import entity.Country;
+import entity.RankMove;
 import entity.Song;
+import entity.Trend;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;

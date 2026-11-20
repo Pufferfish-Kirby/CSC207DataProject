@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.Country;
+import entity.RankMove;
 import entity.Song;
+import entity.Trend;
 import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.List;
@@ -15,9 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import usecase.explainsong.ExplainSongOutputData;
-import usecase.explainsong.RankMove;
 import usecase.explainsong.SongFacts;
-import usecase.explainsong.Trend;
 
 class ExplainSongPresenterTest {
 

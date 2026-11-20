@@ -1,4 +1,4 @@
-package usecase.explainsong;
+package entity;
 
 import java.time.LocalDate;
 

@@ -1,10 +1,13 @@
 package entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -62,5 +65,56 @@ class ChartHistoryTest {
     assertThrows(IllegalStateException.class, h::bestRank);
     assertThrows(IllegalStateException.class, h::worstRank);
     assertThrows(IllegalStateException.class, h::latest);
+  }
+
+  private ChartHistory ranks(int... ranks) {
+    List<ChartEntry> entries = new ArrayList<>();
+    LocalDate start = LocalDate.parse("2026-10-01");
+    for (int i = 0; i < ranks.length; i++) {
+      entries.add(entry(start.plusDays(i).toString(), ranks[i]));
+    }
+    return new ChartHistory(song, Country.CANADA, entries);
+  }
+
+  @Test
+  void trend_risingFadingSteady() {
+    assertEquals(Trend.RISING, ranks(50, 50, 50, 10, 10, 10).trend());
+    assertEquals(Trend.FADING, ranks(10, 10, 10, 50, 50, 50).trend());
+    assertEquals(Trend.STEADY, ranks(10, 11, 12, 11, 10, 12).trend());
+    assertEquals(Trend.NOT_ENOUGH_DATA, ranks(10, 20, 30).trend());
+    assertEquals(3, ranks(1, 2, 3, 4, 5, 6).trendWindowDays());
+  }
+
+  @Test
+  void biggestMoves_onBackToBackDays() {
+    ChartHistory h = threeEntries(); // 10 -> 4 -> 9
+    assertEquals(new RankMove(LocalDate.parse("2026-10-02"), 10, 4), h.biggestClimb());
+    assertEquals(new RankMove(LocalDate.parse("2026-10-03"), 4, 9), h.biggestDrop());
+    assertNull(ranks(5, 5).biggestClimb());
+  }
+
+  @Test
+  void onChart_firstDate_reEntry_streams() {
+    ChartHistory h = threeEntries();
+    assertTrue(h.isOnChart(LocalDate.parse("2026-10-03")));
+    assertFalse(h.isOnChart(LocalDate.parse("2026-10-04")));
+    assertEquals(LocalDate.parse("2026-10-01"), h.firstDate());
+    assertFalse(h.hasReEntry());
+    assertNull(h.totalStreams());
+
+    ChartEntry reEntry =
+        new ChartEntry(
+            LocalDate.parse("2026-10-05"),
+            Country.CANADA,
+            3,
+            100L,
+            1,
+            LocalDate.parse("2026-10-05"),
+            1,
+            1,
+            "RE_ENTRY");
+    ChartHistory back = new ChartHistory(song, Country.CANADA, List.of(reEntry));
+    assertTrue(back.hasReEntry());
+    assertEquals(100L, back.totalStreams());
   }
 }
