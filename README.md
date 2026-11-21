@@ -47,6 +47,31 @@
 
 
 ### View artist profile (Miyuki)
+**User story:** As a music fan, I want to see an artist’s chart stats (best rank, total days charted) so that I can gauge how big they really are.
+
+**Primary actor:** Music fan
+
+**Preconditions:** Chart data is loaded.
+
+**Trigger:** The fan enters an artist name and clicks "View Profile".
+
+**Main success scenario:**
+1. The fan enters an artist name and clicks "ViewProfile". 
+2. The system finds the artist in the artist data. 
+3. The system finds the artist's rows in the daily artist chart for each of the four charts (Global, Canada, United Kingdom, United States). 
+4. For each chart where the artist appears, the system works out the best rank in the chart window and its date (the earliest date if the best rank was reached more than once), days charted in the window, average rank, and peak rank and total days on the chart since their first chart entry. 
+5. The system displays the artist's current monthly listeners and listener ranking, followed by the stats for each chart where they charted.
+
+**Extensions:**
+- 1a. The artist name is empty → the system asks the fan to enter an artist name. 
+- 2a. No artist matches → the system shows "Artist not found: <name>". 
+- 2b. Several different artists match → the system lists up to 5 options (name and monthly listeners) so the fan can pick one. 
+- 3a. The artist charted on none of the four charts → the system says they did not chart in this period and still shows their monthly listeners and listener ranking. 
+- 4a. The artist charted on some charts but not others → the system shows only the charts where they charted.
+
+**Classes:** `ViewArtistProfileInteractor`, `ViewArtistProfileController`, `ViewArtistProfilePresenter`, `ViewArtistProfileViewModel`, `ViewArtistProfileView`, entities `Artist` and `ChartEntry`.
+
+
 ### Explain a song's chart run (James)
 **User story:** As a music fan, I want a plain-language explanation of a song's chart run, and answers to my own questions about it, so that I understand how the song is really doing beyond the graphs.
 
@@ -86,8 +111,14 @@
 | James       | Explain a song's chart run (AI) |
 ---
 ## Entities
-### Entity 1
-### Entity 2
+### ChartEntry
+- Instance variables: date, chart(global, ca, gb, us), rank, uri, peakRank, peakDate, dayOnChart
+- Methods: getDate(), getChart(), getRank(), getUri(), getPeakRank(), getPeakDate(), getDaysOnChart()
+
+### Artist
+- Instance variables: uri, name, monthlyListeners, monthlyListenerRank
+- Methods: getUri(), getName(), getMonthlyListeners(), getMonthlyListenersRank()
+
 (Add additional entities as needed.)
 ---
 ## API Usage
