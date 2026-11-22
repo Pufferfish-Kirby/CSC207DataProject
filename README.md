@@ -69,7 +69,7 @@
 - 3a. The artist charted on none of the four charts → the system says they did not chart in this period and still shows their monthly listeners and listener ranking. 
 - 4a. The artist charted on some charts but not others → the system shows only the charts where they charted.
 
-**Classes:** `ViewArtistProfileInteractor`, `ViewArtistProfileController`, `ViewArtistProfilePresenter`, `ViewArtistProfileViewModel`, `ViewArtistProfileView`, entities `Artist` and `ChartEntry`.
+**Classes:** `ViewArtistProfileInteractor`, `ViewArtistProfileController`, `ViewArtistProfilePresenter`, `ViewArtistProfileViewModel`, `ViewArtistProfileView`, entities `Artist`, `Chart` and `ChartEntry`.
 
 
 ### Explain a song's chart run (James)
@@ -114,6 +114,10 @@
 ### ChartEntry
 - Instance variables: date, chart(global, ca, gb, us), rank, uri, peakRank, peakDate, dayOnChart
 - Methods: getDate(), getChart(), getRank(), getUri(), getPeakRank(), getPeakDate(), getDaysOnChart()
+
+### Chart
+- Instance variables: code, displayName
+- Methods: getCode(), getDisplayName()
 
 ### Artist
 - Instance variables: uri, name, monthlyListeners, monthlyListenerRank
