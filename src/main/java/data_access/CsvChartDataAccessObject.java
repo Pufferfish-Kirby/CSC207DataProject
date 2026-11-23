@@ -125,7 +125,7 @@ public final class CsvChartDataAccessObject implements CompareSongsDataAccessInt
   }
 
   private static String normalizeTitle(String title) {
-    return title.strip().toLowerCase(Locale.ROOT);
+    return title.strip().toLowerCase(Locale.ROOT).replace('‘', '\'').replace('’', '\'');
   }
 
   private record ChartKey(String songUri, String country) {}
