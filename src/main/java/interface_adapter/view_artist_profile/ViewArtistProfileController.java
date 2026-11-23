@@ -1,4 +1,4 @@
-package use_case.view_artist_profile;
+package interface_adapter.view_artist_profile;
 
 import use_case.view_artist_profile.ViewArtistProfileInputBoundary;
 import use_case.view_artist_profile.ViewArtistProfileInputData;
