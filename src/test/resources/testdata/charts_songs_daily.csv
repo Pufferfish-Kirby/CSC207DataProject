@@ -8,4 +8,4 @@ date,country,rank,uri,artist_names,track_name,label,peak_rank,previous_rank,days
 2026-11-08,ca,50,spotify:track:b2,Ari Abdul,Babydoll,Label,50,50,5,200000,2,NO_CHANGE,2026-11-08,50,2026-09-10,2026-06-01,spotify:artist:A4
 2026-11-08,ca,60,spotify:track:f1,Dexter and The Moonrocks,Freakin’ Out,Label,60,60,5,150000,2,NO_CHANGE,2026-11-08,60,2026-09-10,2026-07-01,spotify:artist:A5
 2026-11-08,ca,70,spotify:track:t1,"Tyler, The Creator|Kali Uchis",See You Again,Label,70,70,5,100000,2,NO_CHANGE,2026-11-08,70,2026-09-10,2026-08-01,spotify:artist:A6|spotify:artist:A7
-2026-11-08,ca,12,spotify:track:d2,Brad Paisley,Dead Fresh,Label,12,12,5,,2,NO_CHANGE,,12,2026-09-10,2026-04-01,spotify:artist:A2
+2026-11-08,ca,12,spotify:track:d2,Brad Paisley,Dead Fresh,Label,12,12,5,350000,2,NO_CHANGE,2026-11-08,12,2026-09-10,2026-04-01,spotify:artist:A2

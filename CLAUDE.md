@@ -44,20 +44,27 @@ The one rule is the **Dependency Rule**: source-code dependencies point inward o
 never import outer ones. Information flows outward through interfaces (Dependency Inversion).
 
 ```
-Frameworks & Drivers   view/ (Swing, JFreeChart), dataaccess/ (CSV, Claude API client)
-Interface Adapters     interfaceadapter/<feature>/   Controller, Presenter, ViewModel
-Use Cases              usecase/<feature>/            Interactor, InputData, OutputData,
+Frameworks & Drivers   view/ (Swing, JFreeChart), data_access/ (CSV, Claude API client)
+Interface Adapters     interface_adapter/<feature>/  Controller, Presenter, ViewModel
+Use Cases              use_case/<feature>/           Interactor, InputData, OutputData,
                                                      InputBoundary, OutputBoundary,
                                                      DataAccessInterface
 Entities               entity/                       Song, Artist, ChartEntry, ...
 Main component         app/                          builds and wires everything
 ```
 
-Packages (under `src/main/java`): `entity`, `usecase.<feature>`, `interfaceadapter.<feature>`,
-`dataaccess`, `view`, `app`. **No underscores**: Checkstyle's `PackageName` rule
-(`^[a-z]+(\.[a-z][a-z0-9]*)*$`) fails the build on `use_case` or `explain_song`. Feature packages
-are one lowercase word, for example `usecase.explainsong`. Method names also need a lowercase
-second character (`getX`, not `aX`). Test method names may use underscores.
+Packages (under `src/main/java`): `entity`, `use_case.<feature>`, `interface_adapter.<feature>`,
+`data_access`, `view`, `app`, with snake_case feature names such as `use_case.explain_song`
+(the course's convention; the team switched to it in PR #1 and loosened Checkstyle's
+`PackageName` rule to allow underscores). Method names need a lowercase second character
+(`getX`, not `aX`). Test method names may use underscores.
+
+**Entities are shared by every feature** (`Song`, `ChartEntry`, `ChartHistory`). Don't change an
+existing method's meaning or a record's components, since other teammates' branches build on
+them; add a new method instead. `ChartHistory` has two kinds of numbers: all-time
+(`bestRank()`, `daysCharted()`, from Spotify's cumulative columns) and recorded
+(`bestRecordedRank()`, `recordedDays()`, trend, moves, only our 60 days). One
+`data_access.CsvChartDataAccessObject` implements every feature's chart interface.
 
 Flow of one interaction (never return values to the controller):
 View → Controller → InputBoundary (Interactor) → DataAccessInterface → Entities →
@@ -65,10 +72,10 @@ OutputBoundary (Presenter) → ViewModel → View.
 
 Rules:
 - **Entities** know nothing about Swing, CSV, HTTP, or any other layer. They enforce business rules.
-- **Interactors** depend only on entities and interfaces defined in `usecase`. They never touch
+- **Interactors** depend only on entities and interfaces defined in `use_case`. They never touch
   Swing, `java.io` files, or the Claude SDK directly.
-- **Interfaces belong to the layer that uses them.** `DataAccessInterface` lives in `usecase`,
-  implemented in `dataaccess`. `OutputBoundary` lives in `usecase`, implemented by the Presenter.
+- **Interfaces belong to the layer that uses them.** `DataAccessInterface` lives in `use_case`,
+  implemented in `data_access`. `OutputBoundary` lives in `use_case`, implemented by the Presenter.
 - **Controllers** convert raw UI input to InputData and call the InputBoundary. **Presenters** turn
   OutputData into strings/numbers in the ViewModel. **Views** only read ViewModels.
 - **InputBoundary methods return `void`.** Results never return to the controller; the interactor
@@ -146,9 +153,9 @@ Verified facts (checked 2026-11-16, 0 malformed rows):
 
 1. **Anthropic Java SDK** — `com.anthropic:anthropic-java:3.8.0` (Maven Central, current). Explains a
    song's chart run (James's feature). Reads `ANTHROPIC_API_KEY` from the environment. It sits
-   behind `usecase.explainsong.SongInsightGenerator`. Model `claude-opus-5-5` at effort `MEDIUM`
+   behind `use_case.explain_song.SongInsightGenerator`. Model `claude-opus-5-5` at effort `MEDIUM`
    (thinking is always on for this model; never send disabled thinking or a budget, both are 400s).
-   **Every AI call goes through `dataaccess.SongInsightProxy`** (Proxy pattern): it checks the key,
+   **Every AI call goes through `data_access.SongInsightProxy`** (Proxy pattern): it checks the key,
    reuses saved answers for the same facts and question, and allows one request at a time. `Main`
    wraps `ClaudeSongInsightGenerator` in it; never wire the real generator in directly.
    Switching to `claude-haiku-5-5` is the user's call, not ours. Check `stopReason` for refusal.
@@ -163,7 +170,7 @@ Verified facts (checked 2026-11-16, 0 malformed rows):
    no key. Source of **genre** (`primaryGenreName`), since no CSV has genres. Rate-limited (roughly
    20 calls per minute), so cache results and never look up hundreds of songs at once. Matches by
    name, not Spotify ID, so check that the artist matches. Lives behind a use-case interface
-   (for example `GenreDataAccessInterface`) in `dataaccess/`.
+   (for example `GenreDataAccessInterface`) in `data_access/`.
 5. **Spotify Web API: not used** (DECISIONS #17). Duplicate IDs are resolved from
    `songs.csv.all_uris`: map any uri to its `track_uri`.
 6. **commons-csv 1.14.1** for the dataset; **JUnit 5.10.2** for tests. The course also teaches OkHttp
@@ -193,13 +200,19 @@ pattern it missed earlier, it adds an entry here in the same session**, without 
 it may also fix the rule above that should have prevented it. Keep each entry short and plain:
 what went wrong, why, and the rule that prevents it next time. Newest first.
 
+- **2026-11-23: Two branches each wrote their own entities.** Explain-song and compare-songs both
+  created `Song`/`ChartEntry`/`ChartHistory`, with a same-named `bestRank()` meaning "all-time"
+  in one and "in our 60 days" in the other, so merging needed a rewrite rather than a pick-a-side.
+  Also, after moving packages, `mvn test-compile` without `clean` reported success from stale
+  classes. Rules: before writing a new entity, check `main` and open PRs for one that already
+  exists and extend it; after renaming or moving packages, build with `mvn clean ...`.
 - **2026-11-20: Edited before checking SOLID.** Removed the API key check from
   `ClaudeSongInsightGenerator` because the new proxy would do it. Alone, the class could then
   crash instead of throwing `InsightUnavailableException`, breaking its interface's promise (LSP).
   Caught only when the user asked "did you double check?". Rule: every implementation of an
   interface must keep the interface's promise on its own, even if a wrapper usually protects it.
 - **2026-11-16 (caught 2026-11-20): Chart rules sat in the use case layer.** Trend, biggest moves
-  and totals were written in `usecase.explainsong.SongFactsCalculator` instead of the `ChartHistory`
+  and totals were written in `use_case.explain_song.SongFactsCalculator` instead of the `ChartHistory`
   entity. Rules about a chart run that any feature would agree on are enterprise rules and belong
   in `entity/`. Rule: before putting logic in a use case, ask "would this still be true if this
   screen did not exist?" If yes, it goes in an entity.

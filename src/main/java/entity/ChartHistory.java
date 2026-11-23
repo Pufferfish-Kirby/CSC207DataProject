@@ -3,11 +3,16 @@ package entity;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
- * A song's chart entries for one country, ordered by date. Holds the rules for reading a chart run:
- * best and worst rank, trend, biggest one-day moves, and total streams.
+ * The chart history of one song in one market, including any release variants.
+ *
+ * <p>Two kinds of numbers live here. The <em>all-time</em> ones ({@link #bestRank()}, {@link
+ * #bestRankDate()}, {@link #daysCharted()}) use Spotify's cumulative columns, which reach back
+ * before our export. The <em>recorded</em> ones (everything else) only look at the days in our
+ * export, and hold the rules for reading a recent chart run: trend, biggest moves and totals.
  */
 public final class ChartHistory {
   private static final int TREND_WINDOW_DAYS = 7;
@@ -15,110 +20,100 @@ public final class ChartHistory {
   private static final double STEADY_THRESHOLD = 3.0;
   private static final String RE_ENTRY = "RE_ENTRY";
 
-  private final Song song;
-  private final Country country;
-  private final List<ChartEntry> entries;
+  private final List<ChartEntry> dailyEntries;
+  private final ChartEntry peak;
+  private final int daysCharted;
 
   /**
-   * Creates a history, sorting the entries by date ascending.
+   * Builds a history from a nonempty set of rows for one song and market.
    *
-   * @param song the song
-   * @param country the country the entries belong to
-   * @param entries the chart entries, in any order
+   * @param entries reported rows, which may include multiple versions of the song on a day
    */
-  public ChartHistory(Song song, Country country, List<ChartEntry> entries) {
-    this.song = song;
-    this.country = country;
-    this.entries = entries.stream().sorted(Comparator.comparing(ChartEntry::date)).toList();
+  public ChartHistory(List<ChartEntry> entries) {
+    peak =
+        entries.stream()
+            .min(Comparator.comparingInt(ChartEntry::peakRank).thenComparing(ChartEntry::peakDate))
+            .orElseThrow(() -> new IllegalArgumentException("Chart history must contain entries"));
+
+    final Map<LocalDate, ChartEntry> byDate = new TreeMap<>();
+    for (ChartEntry entry : entries) {
+      byDate.merge(entry.date(), entry, ChartHistory::betterDailyRank);
+    }
+    dailyEntries = List.copyOf(byDate.values());
+
+    // Spotify's cumulative counters can cover dates outside our daily export.
+    final int reportedDays = entries.stream().mapToInt(ChartEntry::daysOnChart).max().orElseThrow();
+    daysCharted = Math.max(reportedDays, dailyEntries.size());
   }
 
-  /**
-   * Returns the song.
-   *
-   * @return the song
-   */
-  public Song getSong() {
-    return song;
+  /** Gets the recorded daily entries in date order, with the best rank on each day. */
+  public List<ChartEntry> dailyEntries() {
+    return dailyEntries;
   }
 
-  /**
-   * Returns the country.
-   *
-   * @return the country
-   */
-  public Country getCountry() {
-    return country;
-  }
-
-  /**
-   * Returns the entries, oldest first.
-   *
-   * @return an unmodifiable list of entries
-   */
-  public List<ChartEntry> getEntries() {
-    return entries;
-  }
-
-  /**
-   * Tells whether the song never charted.
-   *
-   * @return true if there are no entries
-   */
-  public boolean isEmpty() {
-    return entries.isEmpty();
-  }
-
-  /**
-   * Counts the days the song appears in these entries.
-   *
-   * @return the number of entries
-   */
-  public int daysCharted() {
-    return entries.size();
-  }
-
-  /**
-   * Returns the best (lowest) rank reached in these entries.
-   *
-   * @return the best rank
-   * @throws IllegalStateException if there are no entries
-   */
+  /** Gets the best historical rank reported for the song in this market. */
   public int bestRank() {
-    requireEntries();
-    return entries.stream().mapToInt(ChartEntry::rank).min().getAsInt();
+    return peak.peakRank();
+  }
+
+  /** Gets the earliest reported date of the best historical rank. */
+  public LocalDate bestRankDate() {
+    return peak.peakDate();
+  }
+
+  /** Gets the largest reported total, with at least one count for each recorded day. */
+  public int daysCharted() {
+    return daysCharted;
+  }
+
+  /** Gets the mean rank across the dates on which the song appears in the export. */
+  public double averageRank() {
+    return dailyEntries.stream().mapToInt(ChartEntry::rank).average().orElseThrow();
   }
 
   /**
-   * Returns the worst (highest) rank in these entries.
+   * Counts the recorded days on which the song appears in the export.
    *
-   * @return the worst rank
-   * @throws IllegalStateException if there are no entries
+   * @return the number of recorded days
    */
-  public int worstRank() {
-    requireEntries();
-    return entries.stream().mapToInt(ChartEntry::rank).max().getAsInt();
+  public int recordedDays() {
+    return dailyEntries.size();
   }
 
   /**
-   * Returns the most recent entry.
+   * Returns the best (lowest) rank on a recorded day.
+   *
+   * @return the best recorded rank
+   */
+  public int bestRecordedRank() {
+    return dailyEntries.stream().mapToInt(ChartEntry::rank).min().orElseThrow();
+  }
+
+  /**
+   * Returns the worst (highest) rank on a recorded day.
+   *
+   * @return the worst recorded rank
+   */
+  public int worstRecordedRank() {
+    return dailyEntries.stream().mapToInt(ChartEntry::rank).max().orElseThrow();
+  }
+
+  /**
+   * Returns the most recent recorded entry.
    *
    * @return the latest entry
-   * @throws IllegalStateException if there are no entries
    */
   public ChartEntry latest() {
-    requireEntries();
-    return entries.get(entries.size() - 1);
+    return dailyEntries.get(dailyEntries.size() - 1);
   }
 
   /**
-   * Returns the date of the first entry.
+   * Returns the date of the first recorded entry.
    *
-   * @return the earliest entry date
-   * @throws IllegalStateException if there are no entries
+   * @return the earliest recorded date
    */
   public LocalDate firstDate() {
-    requireEntries();
-    return entries.get(0).date();
+    return dailyEntries.get(0).date();
   }
 
   /**
@@ -128,29 +123,25 @@ public final class ChartHistory {
    * @return true if the latest entry is on that date
    */
   public boolean isOnChart(LocalDate chartDate) {
-    return !entries.isEmpty() && latest().date().equals(chartDate);
+    return latest().date().equals(chartDate);
   }
 
   /**
    * Tells whether the song ever came back onto the chart after dropping off.
    *
-   * @return true if any entry is a re-entry
+   * @return true if any recorded entry is a re-entry
    */
   public boolean hasReEntry() {
-    return entries.stream().anyMatch(e -> RE_ENTRY.equals(e.entryStatus()));
+    return dailyEntries.stream().anyMatch(e -> RE_ENTRY.equals(e.entryStatus()));
   }
 
   /**
-   * Adds up the streams of every entry that has a stream count.
+   * Adds up the streams of every recorded day.
    *
-   * @return the total, or null if no entry has a stream count
+   * @return the total streams
    */
-  public Long totalStreams() {
-    List<Long> known = entries.stream().map(ChartEntry::streams).filter(Objects::nonNull).toList();
-    if (known.isEmpty()) {
-      return null;
-    }
-    return known.stream().mapToLong(Long::longValue).sum();
+  public long totalStreams() {
+    return dailyEntries.stream().mapToLong(ChartEntry::streams).sum();
   }
 
   /**
@@ -159,7 +150,7 @@ public final class ChartHistory {
    * @return up to 7, or 0 when there are too few entries to tell a trend
    */
   public int trendWindowDays() {
-    int days = Math.min(TREND_WINDOW_DAYS, entries.size() / 2);
+    int days = Math.min(TREND_WINDOW_DAYS, dailyEntries.size() / 2);
     return days < MIN_TREND_DAYS ? 0 : days;
   }
 
@@ -174,9 +165,9 @@ public final class ChartHistory {
     if (days == 0) {
       return Trend.NOT_ENOUGH_DATA;
     }
-    int n = entries.size();
-    double previous = meanRank(entries.subList(n - 2 * days, n - days));
-    double recent = meanRank(entries.subList(n - days, n));
+    int n = dailyEntries.size();
+    double previous = meanRank(dailyEntries.subList(n - 2 * days, n - days));
+    double recent = meanRank(dailyEntries.subList(n - days, n));
     double improvement = previous - recent;
     if (improvement > STEADY_THRESHOLD) {
       return Trend.RISING;
@@ -208,9 +199,9 @@ public final class ChartHistory {
   private RankMove biggestMove(boolean climb) {
     RankMove best = null;
     int bestSize = 0;
-    for (int i = 1; i < entries.size(); i++) {
-      ChartEntry prev = entries.get(i - 1);
-      ChartEntry cur = entries.get(i);
+    for (int i = 1; i < dailyEntries.size(); i++) {
+      ChartEntry prev = dailyEntries.get(i - 1);
+      ChartEntry cur = dailyEntries.get(i);
       if (!cur.date().equals(prev.date().plusDays(1))) {
         continue;
       }
@@ -227,9 +218,7 @@ public final class ChartHistory {
     return window.stream().mapToInt(ChartEntry::rank).average().orElse(0.0);
   }
 
-  private void requireEntries() {
-    if (entries.isEmpty()) {
-      throw new IllegalStateException("Chart history is empty");
-    }
+  private static ChartEntry betterDailyRank(ChartEntry first, ChartEntry second) {
+    return first.rank() <= second.rank() ? first : second;
   }
 }

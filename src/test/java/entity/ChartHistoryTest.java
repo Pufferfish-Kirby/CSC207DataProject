@@ -13,58 +13,86 @@ import org.junit.jupiter.api.Test;
 
 class ChartHistoryTest {
 
-  private final Song song =
-      new Song("spotify:track:1", "Title", List.of("Artist"), List.of("spotify:artist:1"), null);
+  private static final String CA = "ca";
 
   private ChartEntry entry(String date, int rank) {
+    return entry(date, rank, 0L, "NO_CHANGE");
+  }
+
+  private ChartEntry entry(String date, int rank, long streams, String status) {
     return new ChartEntry(
-        LocalDate.parse(date),
-        Country.CANADA,
-        rank,
-        null,
-        1,
-        LocalDate.parse(date),
-        1,
-        1,
-        "NO_CHANGE");
+        LocalDate.parse(date), CA, rank, streams, 1, LocalDate.parse(date), 1, 1, status);
   }
 
   private ChartHistory threeEntries() {
     return new ChartHistory(
-        song,
-        Country.CANADA,
         List.of(entry("2026-10-03", 9), entry("2026-10-01", 10), entry("2026-10-02", 4)));
   }
 
   @Test
   void entries_areSortedByDate() {
     ChartHistory h = threeEntries();
-    assertEquals(LocalDate.parse("2026-10-01"), h.getEntries().get(0).date());
+    assertEquals(LocalDate.parse("2026-10-01"), h.dailyEntries().get(0).date());
     assertEquals(LocalDate.parse("2026-10-03"), h.latest().date());
   }
 
   @Test
-  void bestAndWorstRank() {
+  void bestAndWorstRecordedRank() {
     ChartHistory h = threeEntries();
-    assertEquals(4, h.bestRank());
-    assertEquals(10, h.worstRank());
-    assertEquals(3, h.daysCharted());
+    assertEquals(4, h.bestRecordedRank());
+    assertEquals(10, h.worstRecordedRank());
+    assertEquals(3, h.recordedDays());
+  }
+
+  @Test
+  void allTimeStats_comeFromSpotifyColumns_notRecordedDays() {
+    ChartEntry first =
+        new ChartEntry(
+            LocalDate.parse("2026-10-01"),
+            CA,
+            20,
+            0L,
+            2,
+            LocalDate.parse("2025-06-01"),
+            300,
+            1,
+            "NO_CHANGE");
+    ChartEntry second =
+        new ChartEntry(
+            LocalDate.parse("2026-10-02"),
+            CA,
+            15,
+            0L,
+            2,
+            LocalDate.parse("2025-06-01"),
+            301,
+            2,
+            "MOVED_UP");
+    ChartHistory h = new ChartHistory(List.of(first, second));
+
+    assertEquals(2, h.bestRank());
+    assertEquals(LocalDate.parse("2025-06-01"), h.bestRankDate());
+    assertEquals(301, h.daysCharted());
+    assertEquals(15, h.bestRecordedRank());
+    assertEquals(2, h.recordedDays());
+  }
+
+  @Test
+  void sameDay_keepsBetterRank() {
+    ChartHistory h = new ChartHistory(List.of(entry("2026-10-01", 30), entry("2026-10-01", 12)));
+    assertEquals(1, h.recordedDays());
+    assertEquals(12, h.latest().rank());
   }
 
   @Test
   void entries_areUnmodifiable() {
-    ChartHistory h = threeEntries();
-    List<ChartEntry> entries = h.getEntries();
+    List<ChartEntry> entries = threeEntries().dailyEntries();
     assertThrows(UnsupportedOperationException.class, () -> entries.add(entry("2026-10-09", 1)));
   }
 
   @Test
-  void empty_isEmpty_andBestRankThrows() {
-    ChartHistory h = new ChartHistory(song, Country.CANADA, List.of());
-    assertTrue(h.isEmpty());
-    assertThrows(IllegalStateException.class, h::bestRank);
-    assertThrows(IllegalStateException.class, h::worstRank);
-    assertThrows(IllegalStateException.class, h::latest);
+  void empty_isRejected() {
+    assertThrows(IllegalArgumentException.class, () -> new ChartHistory(List.of()));
   }
 
   private ChartHistory ranks(int... ranks) {
@@ -73,7 +101,7 @@ class ChartHistoryTest {
     for (int i = 0; i < ranks.length; i++) {
       entries.add(entry(start.plusDays(i).toString(), ranks[i]));
     }
-    return new ChartHistory(song, Country.CANADA, entries);
+    return new ChartHistory(entries);
   }
 
   @Test
@@ -100,21 +128,12 @@ class ChartHistoryTest {
     assertFalse(h.isOnChart(LocalDate.parse("2026-10-04")));
     assertEquals(LocalDate.parse("2026-10-01"), h.firstDate());
     assertFalse(h.hasReEntry());
-    assertNull(h.totalStreams());
+    assertEquals(0L, h.totalStreams());
 
-    ChartEntry reEntry =
-        new ChartEntry(
-            LocalDate.parse("2026-10-05"),
-            Country.CANADA,
-            3,
-            100L,
-            1,
-            LocalDate.parse("2026-10-05"),
-            1,
-            1,
-            "RE_ENTRY");
-    ChartHistory back = new ChartHistory(song, Country.CANADA, List.of(reEntry));
+    ChartHistory back =
+        new ChartHistory(
+            List.of(entry("2026-10-05", 3, 100L, "RE_ENTRY"), entry("2026-10-06", 2, 50L, "")));
     assertTrue(back.hasReEntry());
-    assertEquals(100L, back.totalStreams());
+    assertEquals(150L, back.totalStreams());
   }
 }

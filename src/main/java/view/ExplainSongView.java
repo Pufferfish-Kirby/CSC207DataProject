@@ -1,9 +1,9 @@
 package view;
 
 import entity.Country;
-import interfaceadapter.explainsong.ExplainSongController;
-import interfaceadapter.explainsong.ExplainSongState;
-import interfaceadapter.explainsong.ExplainSongViewModel;
+import interface_adapter.explain_song.ExplainSongController;
+import interface_adapter.explain_song.ExplainSongState;
+import interface_adapter.explain_song.ExplainSongViewModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
