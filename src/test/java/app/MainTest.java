@@ -50,7 +50,14 @@ class MainTest {
                               .equals(box.getAccessibleContext().getAccessibleName()))
                   .findFirst()
                   .orElseThrow();
+          final JComboBox<?> market =
+              components(view, JComboBox.class)
+                  .filter(
+                      box -> "Chart market".equals(box.getAccessibleContext().getAccessibleName()))
+                  .findFirst()
+                  .orElseThrow();
           final ChartPanel chart = components(view, ChartPanel.class).findFirst().orElseThrow();
+          final List<JLabel> labels = components(view, JLabel.class).toList();
 
           firstTitle.setText("Shared");
           titles.getLast().setText("Second");
@@ -79,11 +86,33 @@ class MainTest {
                   .getValue("Song 1", "Best rank")
                   .intValue());
           assertTrue(
-              components(view, JLabel.class)
+              labels.stream()
                   .map(JLabel::getText)
                   .anyMatch("Overall winner: Shared — Artist A (a better peak rank)."::equals));
 
+          market.setSelectedIndex(0);
+          matches.setSelectedIndex(0);
+          assertTrue(chart.getParent().isVisible());
+
+          market.setSelectedIndex(3);
+          assertFalse(chart.getParent().isVisible());
+          assertFalse(
+              labels.stream()
+                  .map(JLabel::getText)
+                  .anyMatch(text -> text.startsWith("Overall winner")));
+          assertEquals(0, matches.getSelectedIndex());
+          compare.doClick(0);
+          assertTrue(chart.getParent().isVisible());
+          assertEquals("#3 (better)", table.getValueAt(0, 1));
+
+          matches.setSelectedIndex(1);
+          assertFalse(chart.getParent().isVisible());
+          compare.doClick(0);
+          assertTrue(chart.getParent().isVisible());
+          assertEquals("Song 1 · Shared — Artist B", table.getColumnName(1));
+
           firstTitle.setText("Missing");
+          assertFalse(chart.getParent().isVisible());
           compare.doClick(0);
           assertFalse(chart.getParent().isVisible());
           assertTrue(
@@ -116,7 +145,8 @@ class MainTest {
     @Override
     public Optional<ChartHistory> findChartHistory(String songUri, String country) {
       final LocalDate date = LocalDate.of(2026, 11, 8);
-      final int rank = FIRST.uri().equals(songUri) ? 1 : 2;
+      final int baseRank = FIRST.uri().equals(songUri) ? 1 : 2;
+      final int rank = "gb".equals(country) ? baseRank + 2 : baseRank;
       return Optional.of(
           new ChartHistory(
               List.of(new ChartEntry(date, country, rank, 100, rank, date, 1, 1, "NEW_ENTRY"))));
