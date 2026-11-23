@@ -1,9 +1,15 @@
 package app;
 
+import data_access.ClaudeSongInsightGenerator;
 import data_access.CsvChartDataAccessObject;
+import data_access.ItunesGenreDataAccessObject;
+import data_access.SongInsightProxy;
 import interface_adapter.compare_songs.CompareSongsController;
 import interface_adapter.compare_songs.CompareSongsPresenter;
 import interface_adapter.compare_songs.CompareSongsViewModel;
+import interface_adapter.explain_song.ExplainSongController;
+import interface_adapter.explain_song.ExplainSongPresenter;
+import interface_adapter.explain_song.ExplainSongViewModel;
 import interface_adapter.song_history.SongHistoryController;
 import interface_adapter.song_history.SongHistoryPresenter;
 import interface_adapter.song_history.SongHistoryViewModel;
@@ -16,13 +22,21 @@ import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 import use_case.compare_songs.CompareSongsDataAccessInterface;
 import use_case.compare_songs.CompareSongsInteractor;
+import use_case.explain_song.ExplainSongDataAccessInterface;
+import use_case.explain_song.ExplainSongInteractor;
 import use_case.song_history.SongHistoryDataAccessInterface;
 import use_case.song_history.SongHistoryInteractor;
 import view.CompareSongsView;
+import view.ExplainSongView;
 import view.SongHistoryView;
 
-/** Entry point and Clean Architecture main component for the Spotify Charts Explorer. */
+/**
+ * Entry point and Clean Architecture main component for the Spotify Charts Explorer. It constructs
+ * every view, controller, interactor, presenter and data access object and wires them together.
+ */
 public class Main {
+  private static final String DATA_DIRECTORY = "data";
+  private static final String WINDOW_TITLE = "Spotify Charts Explorer";
 
   /**
    * Starts the application.
@@ -36,7 +50,8 @@ public class Main {
     }
 
     try {
-      final CsvChartDataAccessObject dataAccess = new CsvChartDataAccessObject(Path.of("data"));
+      final CsvChartDataAccessObject dataAccess =
+          new CsvChartDataAccessObject(Path.of(DATA_DIRECTORY));
       SwingUtilities.invokeLater(() -> showWindow(dataAccess));
     } catch (IOException error) {
       System.err.println("Could not load Spotify chart data: " + error.getMessage());
@@ -58,9 +73,24 @@ public class Main {
     return new CompareSongsView(controller, viewModel);
   }
 
+  static ExplainSongView createExplainSongView(ExplainSongDataAccessInterface dataAccess) {
+    final ExplainSongViewModel viewModel = new ExplainSongViewModel();
+    final ExplainSongPresenter presenter = new ExplainSongPresenter(viewModel);
+    final ExplainSongInteractor interactor =
+        new ExplainSongInteractor(
+            dataAccess,
+            new ItunesGenreDataAccessObject(),
+            new SongInsightProxy(
+                new ClaudeSongInsightGenerator(),
+                System.getenv(ClaudeSongInsightGenerator.API_KEY_VARIABLE)),
+            presenter);
+    final ExplainSongController controller = new ExplainSongController(interactor);
+    return new ExplainSongView(viewModel, controller);
+  }
+
   static SongHistoryView createSongHistoryView(SongHistoryDataAccessInterface dataAccess) {
     final SongHistoryViewModel viewModel = new SongHistoryViewModel();
-
+    final SongHistoryPresenter presenter = new SongHistoryPresenter(viewModel);
     final SongHistoryInteractor interactor = new SongHistoryInteractor(dataAccess, presenter);
     final SongHistoryController controller = new SongHistoryController(interactor);
     return new SongHistoryView(controller, viewModel);
@@ -70,8 +100,9 @@ public class Main {
     final JTabbedPane tabs = new JTabbedPane();
     tabs.addTab("Song history", createSongHistoryView(dataAccess));
     tabs.addTab("Compare two songs", createCompareSongsView(dataAccess));
+    tabs.addTab("Explain a song", createExplainSongView(dataAccess));
 
-    final JFrame frame = new JFrame("Spotify Charts Explorer");
+    final JFrame frame = new JFrame(WINDOW_TITLE);
     frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
     frame.setContentPane(tabs);
     frame.pack();
