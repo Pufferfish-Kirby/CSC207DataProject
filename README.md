@@ -92,9 +92,14 @@ multiple dates, the table shows the earliest reported date.
 | James       | Explain a song's chart run (AI) |
 ---
 ## Entities
-### Entity 1
-### Entity 2
-(Add additional entities as needed.)
+### Song
+One song on the charts, identified by its Spotify link, with its title, artists and release date (the genre comes from the iTunes lookup and travels with the song's chart facts).
+### ChartEntry
+One song's position on one day's chart: the date, rank and number of streams.
+### ChartHistory
+All the chart entries of one song in one country, used to work out its best rank, days on the chart and recent trend.
+### Country
+One of the four charts we keep: Canada, US, UK or Global.
 ---
 ## API Usage
 **API Name:**
@@ -118,7 +123,10 @@ multiple dates, the table shows the earliest reported date.
 ### Sequence Diagrams
 ---
 ## How to Run
-Use JDK 22 and run `mvn compile exec:java` from the project folder containing `data/`.
+You need JDK 22 and Maven.
+
+1. Optional: set the `ANTHROPIC_API_KEY` environment variable to your Anthropic key. Without it the chart facts still show, and the explanation says it is unavailable.
+2. Run `mvn compile exec:java` from the project folder containing `data/`.
 ---
 ## Notes
 [Any additional project information.]
