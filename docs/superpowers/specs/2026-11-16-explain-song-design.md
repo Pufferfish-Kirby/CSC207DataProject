@@ -86,7 +86,8 @@ For the chosen country, over the data window (2026-09-10 to 2026-11-08):
 - all-time peak rank and date, total days on the chart, current streak (`consecutive_days`), and
   whether it's a re-entry. These come from the data columns, so they cover more than 60 days.
 - release date and days since release
-- total streams in the window, and the stream trend (blank for some data; treat as unknown)
+- total streams in the window (blank for some data; treat as unknown). A separate stream trend
+  was left out (my call): the rank trend already tells that story.
 - the latest rank in each of Canada, Global, US and UK, or "not charting"
 - the artist's other songs on this country's chart in the window (up to 5)
 - genre (from iTunes, when available)
@@ -101,14 +102,15 @@ For the chosen country, over the data window (2026-09-10 to 2026-11-08):
 
 ## How it fits the layers
 
-Package `explain_song` in each layer (feature-specific). Shared parts in **bold**.
+Package `explainsong` in each layer (feature-specific; no underscores, because the style check
+rejects them). Shared parts in **bold**.
 
 | Layer | Classes |
 |---|---|
 | Entities (`entity`) | **`Song`** (uri, title, artist names, release date), **`ChartEntry`** (one day: date, country, rank, streams, peak rank, peak date, days on chart, consecutive days, entry status), **`ChartHistory`** (a song's entries in one country, with basic questions such as best rank, current rank and days charted) |
-| Use case (`use_case.explain_song`) | `ExplainSongInputBoundary`, `ExplainSongInteractor`, `ExplainSongInputData`, `ExplainSongOutputBoundary`, `ExplainSongOutputData`, `ExplainSongDataAccessInterface` (find songs by title or artist, get chart history, other songs by the artist, cover art address), `GenreDataAccessInterface`, `SongInsightGenerator` (the AI, as an interface), `SongFacts` (the computed facts) |
-| Interface adapters (`interface_adapter.explain_song`) | `ExplainSongController`, `ExplainSongPresenter`, `ExplainSongViewModel`, `ExplainSongState` |
-| Outside world | `view.ExplainSongView` (Swing). `data_access.CsvChartDataAccessObject` (**shared** file reader, implements `ExplainSongDataAccessInterface`), `data_access.ItunesGenreDataAccessObject`, `data_access.ClaudeSongInsightGenerator` |
+| Use case (`usecase.explainsong`) | `ExplainSongInputBoundary`, `ExplainSongInteractor`, `ExplainSongInputData`, `ExplainSongOutputBoundary`, `ExplainSongOutputData`, `ExplainSongDataAccessInterface` (find songs by title or artist, get chart history, other songs by the artist, cover art address), `GenreDataAccessInterface`, `SongInsightGenerator` (the AI, as an interface), `SongFacts` (the computed facts) |
+| Interface adapters (`interfaceadapter.explainsong`) | `ExplainSongController`, `ExplainSongPresenter`, `ExplainSongViewModel`, `ExplainSongState` |
+| Outside world | `view.ExplainSongView` (Swing). `dataaccess.CsvChartDataAccessObject` (**shared** file reader, implements `ExplainSongDataAccessInterface`), `dataaccess.ItunesGenreDataAccessObject`, `dataaccess.ClaudeSongInsightGenerator` |
 | Main (`app`) | builds and connects everything, shows the window |
 
 Details:
@@ -117,8 +119,11 @@ Details:
 - The view runs the Explain call in a background thread (`SwingWorker`) and shows "Explaining..."
   so the window never freezes. It redraws on the Swing thread when the view model changes.
 - The AI gets: instructions to use only the facts given, the facts as labelled text, and the
-  fan's question. It's asked for a 120-200 word explanation plus a short answer. Default model:
-  Claude Haiku 5.5 (cheap and fast), kept in one constant. The key comes from the
+  fan's question. It's asked for a 120-200 word explanation plus a short answer. Model: Claude
+  Opus 5.5 (`claude-opus-5-5`) at medium effort, kept in one constant. Every call goes through
+  `SongInsightProxy` first (see DECISIONS #18). It's Anthropic's recommended
+  default and gives the most detailed, relevant writing, at roughly 1-2 cents per explanation.
+  Switching to the cheaper Haiku 5.5 is a one-line change if James prefers. The key comes from the
   `ANTHROPIC_API_KEY` environment variable.
 - iTunes is called with Java's built-in `HttpClient`. Its JSON answer is read with `org.json`
   (the course's JSON library, added as a dependency). Answers are cached in memory so the same
@@ -133,13 +138,13 @@ Details:
 
 ## Boundaries with teammates
 
-- **Mine:** everything named `explain_song`, `ItunesGenreDataAccessObject`,
+- **Mine:** everything named `explainsong`, `ItunesGenreDataAccessObject`,
   `ClaudeSongInsightGenerator`, `GenreDataAccessInterface`, `SongInsightGenerator`.
 - **Shared, minimal, built only because my feature needs it:** `Song`, `ChartEntry`,
   `ChartHistory` and `CsvChartDataAccessObject`. They hold data and simple questions about it
   (best rank, current rank) and contain no feature logic. Explanation-specific logic (trend
   wording, big moves, the cross-country summary, everything sent to the AI) stays inside
-  `use_case.explain_song`.
+  `usecase.explainsong`.
 - Teammates **don't** have to use my versions. Each feature defines its *own* data interface
   (for example `CompareSongsDataAccessInterface`). If they want to reuse the shared file reader,
   they make it also implement their interface: one class, several small interfaces, each feature

@@ -37,11 +37,17 @@
 4. The system decides which song performed better: the lower best rank wins; if tied, the song with more days charted wins; if still tied, the result is a tie.
 5. The system displays both songs' stats side by side, marks the better song for each metric, and shows an overall result.
 
+The comparison defaults to Canada. The fan can also choose Global, United States, or United Kingdom.
+Best rank, its date, and days charted use Spotify's historical totals. Average rank uses the
+recorded days on which the song appears in the selected market. If the best rank was reported on
+multiple dates, the table shows the earliest reported date.
+
 **Extensions:**
 - 1a. Either field is empty → the system asks the fan to enter two songs.
 - 1b. Both titles refer to the same song → the system asks the fan to pick two different songs.
 - 2a. A song cannot be found → the system shows "Song not found: <title>".
 - 2b. A song has no chart data → the system shows "No chart data for: <title>".
+- 2c. Several songs share a title → the fan chooses the matching artist and release before comparing.
 
 **Classes:** `CompareSongsInteractor`, `CompareSongsController`, `CompareSongsPresenter`, `CompareSongsViewModel`, `CompareSongsView`, entities `Song` and `ChartEntry`.
 
@@ -86,9 +92,14 @@
 | James       | Explain a song's chart run (AI) |
 ---
 ## Entities
-### Entity 1
-### Entity 2
-(Add additional entities as needed.)
+### Song
+One song on the charts, identified by its Spotify link, with its title, artists and release date (the genre comes from the iTunes lookup and travels with the song's chart facts).
+### ChartEntry
+One song's position on one day's chart: the date, rank and number of streams.
+### ChartHistory
+All the chart entries of one song in one country, used to work out its best rank, days on the chart and recent trend.
+### Country
+One of the four charts we keep: Canada, US, UK or Global.
 ---
 ## API Usage
 **API Name:**
@@ -112,8 +123,10 @@
 ### Sequence Diagrams
 ---
 ## How to Run
-[Instructions for running the program.]
-### Run the main java file.
+You need JDK 22 and Maven.
+
+1. Optional: set the `ANTHROPIC_API_KEY` environment variable to your Anthropic key. Without it the chart facts still show, and the explanation says it is unavailable.
+2. Run `mvn compile exec:java` from the project folder containing `data/`.
 ---
 ## Notes
 [Any additional project information.]
