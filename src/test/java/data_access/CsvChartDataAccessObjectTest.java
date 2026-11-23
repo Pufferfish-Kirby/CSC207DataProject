@@ -26,6 +26,7 @@ class CsvChartDataAccessObjectTest {
         original,"Same, ""Song""\",Artist A,2025-04-01,original|alias
         other,"Same, ""Song""\",Artist B,2024-03-01,other
         no-chart,Metadata only,Artist C,,no-chart
+        apostrophe,Choosin' Texas,Artist E,2025-10-17,apostrophe
         """);
     Files.writeString(
         data.resolve("charts_songs_daily.csv"),
@@ -42,6 +43,9 @@ class CsvChartDataAccessObjectTest {
     final List<Song> matches = access.findSongsByTitle("  same, \"song\"  ");
     assertEquals(List.of("original", "other"), matches.stream().map(Song::uri).toList());
     assertEquals(List.of(matches.getFirst()), access.findSongsByTitle("Alternate title"));
+    assertEquals(
+        List.of("apostrophe"),
+        access.findSongsByTitle("  Choosin’ Texas  ").stream().map(Song::uri).toList());
 
     final ChartHistory canada = access.findChartHistory("original", "ca").orElseThrow();
     assertEquals(List.of(6, 10), canada.dailyEntries().stream().map(ChartEntry::rank).toList());
