@@ -8,4 +8,5 @@ package entity;
  * @param monthlyListeners current monthly listeners, or null if unknown
  * @param monthlyListenersRank current listener ranking, or null if unknown
  */
-public record Artist(String uri, String name, Long monthlyListeners, Integer monthlyListenersRank) {}
+public record Artist(
+    String uri, String name, Long monthlyListeners, Integer monthlyListenersRank) {}

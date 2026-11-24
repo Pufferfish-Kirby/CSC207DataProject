@@ -11,7 +11,7 @@ import java.util.List;
  * @param chartStats stats for each chart the artist appeared on, in display order (may be empty)
  */
 public record ViewArtistProfileOutputData(
-        String artistName,
-        Long monthlyListeners,
-        Integer monthlyListenersRank,
-        List<ChartStats> chartStats) {}
+    String artistName,
+    Long monthlyListeners,
+    Integer monthlyListenersRank,
+    List<ChartStats> chartStats) {}

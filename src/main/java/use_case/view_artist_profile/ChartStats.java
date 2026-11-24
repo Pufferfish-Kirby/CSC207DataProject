@@ -14,10 +14,10 @@ import java.time.LocalDate;
  * @param totalDaysOnChart total days on this chart since the first entry
  */
 public record ChartStats(
-        String chartName,
-        int bestRank,
-        LocalDate bestRankDate,
-        int daysCharted,
-        double averageRank,
-        int peakRank,
-        int totalDaysOnChart) {}
+    String chartName,
+    int bestRank,
+    LocalDate bestRankDate,
+    int daysCharted,
+    double averageRank,
+    int peakRank,
+    int totalDaysOnChart) {}
