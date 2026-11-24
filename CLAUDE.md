@@ -53,8 +53,18 @@ Entities               entity/                       Song, Artist, ChartEntry, .
 Main component         app/                          builds and wires everything
 ```
 
-Packages (lowercase, under `src/main/java`): `entity`, `use_case.<feature>`,
-`interface_adapter.<feature>`, `data_access`, `view`, `app`.
+Packages (under `src/main/java`): `entity`, `use_case.<feature>`, `interface_adapter.<feature>`,
+`data_access`, `view`, `app`, with snake_case feature names such as `use_case.explain_song`
+(the course's convention; the team switched to it in PR #1 and loosened Checkstyle's
+`PackageName` rule to allow underscores). Method names need a lowercase second character
+(`getX`, not `aX`). Test method names may use underscores.
+
+**Entities are shared by every feature** (`Song`, `ChartEntry`, `ChartHistory`). Don't change an
+existing method's meaning or a record's components, since other teammates' branches build on
+them; add a new method instead. `ChartHistory` has two kinds of numbers: all-time
+(`bestRank()`, `daysCharted()`, from Spotify's cumulative columns) and recorded
+(`bestRecordedRank()`, `recordedDays()`, trend, moves, only our 60 days). One
+`data_access.CsvChartDataAccessObject` implements every feature's chart interface.
 
 Flow of one interaction (never return values to the controller):
 View → Controller → InputBoundary (Interactor) → DataAccessInterface → Entities →
@@ -141,10 +151,17 @@ Verified facts (checked 2026-11-16, 0 malformed rows):
 
 ## External APIs (verified 2026-11-16)
 
-1. **Anthropic Java SDK** — `com.anthropic:anthropic-java:3.8.0` (Maven Central, current). Summarize
-   a chart run and give recommendations. Reads `ANTHROPIC_API_KEY` from the environment. Put it
-   behind a use-case interface (e.g. `ChartSummarizer`); default to a cheap model such as
-   `claude-haiku-5-5`. Handle network/auth failure gracefully in the presenter (no stack traces in UI).
+1. **Anthropic Java SDK** — `com.anthropic:anthropic-java:3.8.0` (Maven Central, current). Explains a
+   song's chart run (James's feature). Reads `ANTHROPIC_API_KEY` from the environment. It sits
+   behind `use_case.explain_song.SongInsightGenerator`. Model `claude-opus-5-5` at effort `MEDIUM`
+   (thinking is always on for this model; never send disabled thinking or a budget, both are 400s).
+   **Every AI call goes through `data_access.SongInsightProxy`** (Proxy pattern): it checks the key,
+   reuses saved answers for the same facts and question, and allows one request at a time. `Main`
+   wraps `ClaudeSongInsightGenerator` in it; never wire the real generator in directly.
+   Switching to `claude-haiku-5-5` is the user's call, not ours. Check `stopReason` for refusal.
+   Catch the SDK's typed exceptions (`com.anthropic.errors.*`: `UnauthorizedException`,
+   `RateLimitException`, `AnthropicIoException`, base `AnthropicServiceException`) and turn them
+   into a short message. Never show a stack trace in the UI.
 2. **JFreeChart** — `org.jfree:jfreechart:1.5.6` (current). Line chart for rank history, bar chart
    for comparisons; embed via `ChartPanel` in Swing. Lives in `view/` only.
 3. **Cover art needs no API.** `artwork.csv` has direct `i.scdn.co` image URLs (spot-checked: HTTP
@@ -172,3 +189,30 @@ Verified facts (checked 2026-11-16, 0 malformed rows):
 - Don't commit or push unless asked. Run `mvn verify` before saying work is done.
 - Prefer the smallest change that fits the architecture; if a change needs an inner layer to import
   an outer one, the design is wrong — add an interface instead.
+- **Check before editing, not after.** Before changing code, check the plan against the Dependency
+  Rule and each SOLID letter (especially LSP when moving logic between an interface's
+  implementations). Say what was checked.
+
+## Lessons learned (self-updating)
+
+This file learns. **Whenever Claude makes a mistake, has a lapse in judgement, or notices a weird
+pattern it missed earlier, it adds an entry here in the same session**, without being asked, and
+it may also fix the rule above that should have prevented it. Keep each entry short and plain:
+what went wrong, why, and the rule that prevents it next time. Newest first.
+
+- **2026-11-23: Two branches each wrote their own entities.** Explain-song and compare-songs both
+  created `Song`/`ChartEntry`/`ChartHistory`, with a same-named `bestRank()` meaning "all-time"
+  in one and "in our 60 days" in the other, so merging needed a rewrite rather than a pick-a-side.
+  Also, after moving packages, `mvn test-compile` without `clean` reported success from stale
+  classes. Rules: before writing a new entity, check `main` and open PRs for one that already
+  exists and extend it; after renaming or moving packages, build with `mvn clean ...`.
+- **2026-11-20: Edited before checking SOLID.** Removed the API key check from
+  `ClaudeSongInsightGenerator` because the new proxy would do it. Alone, the class could then
+  crash instead of throwing `InsightUnavailableException`, breaking its interface's promise (LSP).
+  Caught only when the user asked "did you double check?". Rule: every implementation of an
+  interface must keep the interface's promise on its own, even if a wrapper usually protects it.
+- **2026-11-16 (caught 2026-11-20): Chart rules sat in the use case layer.** Trend, biggest moves
+  and totals were written in `use_case.explain_song.SongFactsCalculator` instead of the `ChartHistory`
+  entity. Rules about a chart run that any feature would agree on are enterprise rules and belong
+  in `entity/`. Rule: before putting logic in a use case, ask "would this still be true if this
+  screen did not exist?" If yes, it goes in an entity.

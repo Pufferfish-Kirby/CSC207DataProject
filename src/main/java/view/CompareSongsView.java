@@ -119,7 +119,11 @@ public final class CompareSongsView extends JPanel
 
     final JPanel input = new JPanel(new BorderLayout(0, GAP));
     input.add(label, BorderLayout.NORTH);
+    final JButton find = new JButton("Find");
+    find.getAccessibleContext().setAccessibleName("Find matches for " + name);
+    find.addActionListener(event -> controller.findSongs(field.getText(), field == firstTitle));
     input.add(field, BorderLayout.CENTER);
+    input.add(find, BorderLayout.LINE_END);
     input.add(choices, BorderLayout.SOUTH);
     return input;
   }

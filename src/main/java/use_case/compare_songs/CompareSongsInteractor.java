@@ -21,6 +21,21 @@ public final class CompareSongsInteractor implements CompareSongsInputBoundary {
   }
 
   @Override
+  public void findSongs(String query, boolean firstField) {
+    if (query.isBlank()) {
+      presenter.prepareFailView("Enter a song title or keywords.");
+      return;
+    }
+    final List<Song> matches = dataAccess.searchSongsByTitle(query.strip());
+    if (matches.isEmpty()) {
+      presenter.prepareFailView("Song not found: " + query.strip());
+      return;
+    }
+    presenter.prepareSelectionView(
+        firstField ? new SongChoices(matches, List.of()) : new SongChoices(List.of(), matches));
+  }
+
+  @Override
   public void execute(CompareSongsInputData input) {
     final String firstTitle = input.firstTitle().strip();
     final String secondTitle = input.secondTitle().strip();
@@ -37,7 +52,10 @@ public final class CompareSongsInteractor implements CompareSongsInputBoundary {
       return;
     }
     if (firstMatches.size() > 1 || secondMatches.size() > 1) {
-      presenter.prepareSelectionView(new SongChoices(firstMatches, secondMatches));
+      presenter.prepareSelectionView(
+          new SongChoices(
+              firstMatches.size() > 1 ? firstMatches : List.of(),
+              secondMatches.size() > 1 ? secondMatches : List.of()));
       return;
     }
 
@@ -63,7 +81,7 @@ public final class CompareSongsInteractor implements CompareSongsInputBoundary {
   }
 
   private List<Song> findMatches(String title, String selectedUri) {
-    final List<Song> matches = dataAccess.findSongsByTitle(title);
+    final List<Song> matches = dataAccess.searchSongsByTitle(title);
     if (selectedUri.isEmpty()) {
       return matches;
     }

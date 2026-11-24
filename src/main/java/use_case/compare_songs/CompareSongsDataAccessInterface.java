@@ -12,4 +12,9 @@ public interface CompareSongsDataAccessInterface {
 
   /** Looks up the history for a song in one market, if it has any chart entries. */
   Optional<ChartHistory> findChartHistory(String songUri, String country);
+
+  /** Searches a title query for Compare. Exact-title adapters can reuse their existing lookup. */
+  default List<Song> searchSongsByTitle(String query) {
+    return findSongsByTitle(query);
+  }
 }
