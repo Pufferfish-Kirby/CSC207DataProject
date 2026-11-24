@@ -473,3 +473,12 @@ underscore package names (`use_case.explain_song`, `data_access`, `interface_ada
 - The chart reader now stops on a blank number cell instead of skipping it. Our data has none
   (all 48,000 rows checked), but a future data file with gaps would fail to load.
 - Changing these shared classes now affects every feature, so changes need more care.
+
+## Saving a comparison between sessions
+
+A fan can explicitly save one pair on the local computer and reopen it later. The bookmark
+contains the two canonical titles, their Spotify URIs and the market. Titles make the form
+readable while URIs distinguish different recordings. Loading the pair runs the ordinary
+comparison again, so the result reflects the data available at that time. A temporary file
+and an atomic rename protect the previous bookmark if a write fails. Chart calculations stay
+in the interactor; saving and restoring the form sit outside that layer.
