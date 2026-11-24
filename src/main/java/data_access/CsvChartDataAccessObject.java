@@ -82,6 +82,44 @@ public final class CsvChartDataAccessObject
   }
 
   @Override
+  public List<Song> searchSongsByTitle(String query) {
+    final String normalized = normalize(query.strip());
+    if (normalized.isEmpty()) {
+      return List.of();
+    }
+    final String[] keywords = normalized.split("\\s+");
+    final Set<Song> exact = new HashSet<>();
+    final Set<Song> matches = new HashSet<>();
+    songsByTitle.forEach(
+        (title, songs) -> {
+          final String searchable = normalize(title);
+          if (searchable.equals(normalized)) {
+            exact.addAll(songs);
+          }
+          if (containsKeywords(searchable, keywords)) {
+            matches.addAll(songs);
+          }
+        });
+    return matches.stream()
+        .sorted(
+            Comparator.comparing((Song song) -> !exact.contains(song))
+                .thenComparing(song -> !chartedSongs.containsKey(song.uri()))
+                .thenComparing(Song::title, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(Song::artistNames)
+                .thenComparing(Song::uri))
+        .toList();
+  }
+
+  private static boolean containsKeywords(String title, String[] keywords) {
+    for (String keyword : keywords) {
+      if (!title.contains(keyword)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @Override
   public Optional<ChartHistory> findChartHistory(String songUri, String country) {
     return Optional.ofNullable(histories.get(new ChartKey(songUri, country)));
   }
