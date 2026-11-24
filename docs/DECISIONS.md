@@ -410,3 +410,66 @@ iTunes already gives genres (#15).
 **Bad side**
 - If we later want something only Spotify has, we'll need to create a developer app and share its
   keys safely (in `.env`, never in code). James's Premium account makes that possible.
+
+## 18. Send every AI request through a proxy, and let the AI think a bit harder
+
+**The situation.** The app sent each request straight to Claude. Clicking "Explain" twice on the
+same song paid for two identical answers, and the missing-key check lived inside the class that
+talks to Claude.
+
+**The choice.** A new class, `SongInsightProxy`, stands in front of the real Claude class. It looks
+the same from the outside (it implements the same `SongInsightGenerator` interface). This is the
+Proxy design pattern. Before anything reaches the AI, it:
+1. stops right away if no API key is set,
+2. gives back the saved answer if the same song facts and question were already asked,
+3. lets only one request through at a time, so a double click waits and then gets the saved answer.
+
+Failed requests are not saved, so trying again later can still work. We also raised the AI's effort
+setting (how much it thinks before writing) from low to medium.
+
+**Good side**
+- Repeat questions are free and instant.
+- The use case doesn't know the proxy exists. `Main` just wraps the real class in it, so the
+  Dependency Rule is untouched.
+- The proxy can be tested with a fake writer, with no internet and no key.
+
+**Bad side**
+- Saved answers only last until the app closes, and only an exact repeat is reused.
+- Medium effort is a little slower and costs a little more per explanation than low.
+- The key check now happens in two places. The Claude class keeps a backup check so it is still
+  safe if someone uses it without the proxy.
+
+## 19. One shared set of song entities, with two kinds of chart numbers
+
+**The situation.** Two features were built at the same time on different branches. Compare-songs
+(Oliver) and explain-song (James) each wrote their own `Song`, `ChartEntry` and `ChartHistory`
+classes, and their own class for reading the chart file. Both had a method called `bestRank()`,
+but they meant different things. In compare-songs it was the best rank the song *ever* reached,
+taken from Spotify's `peak_rank` column. In explain-song it was the best rank *in our 60 days of
+data*. For "See You Again" in Canada, the first is #11 and the second is #180. Git could not merge
+the two versions on its own.
+
+**The choice.** Keep compare-songs' classes exactly as they were, because they were already on
+`main` and Eva's song-history feature builds on them. Add explain-song's rules (trend, biggest
+climb and drop, worst rank, re-entry, total streams) to the same `ChartHistory` under new names,
+so nothing that already existed changes meaning:
+- *All-time* numbers keep their old names: `bestRank()`, `bestRankDate()`, `daysCharted()`.
+- *Recorded* numbers (only our 60 days) get new names: `bestRecordedRank()`,
+  `worstRecordedRank()`, `recordedDays()`, plus the trend and move methods.
+
+There is now one `CsvChartDataAccessObject` that reads the files once and serves both features
+through each feature's own small interface. We also moved explain-song into the team's
+underscore package names (`use_case.explain_song`, `data_access`, `interface_adapter`).
+
+**Good side**
+- Every feature agrees on what a song and a chart run are, and teammates' open work keeps working.
+- The two meanings of "best rank" now have different names, so nobody can mix them up by accident.
+- The chart file is read once instead of twice, so the app starts faster.
+
+**Bad side**
+- Explain-song's code had to change to fit (for example, artist names are one text field
+  separated by `|`, and a country where the song never charted now has no history at all
+  instead of an empty one).
+- The chart reader now stops on a blank number cell instead of skipping it. Our data has none
+  (all 48,000 rows checked), but a future data file with gaps would fail to load.
+- Changing these shared classes now affects every feature, so changes need more care.

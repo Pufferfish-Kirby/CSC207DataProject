@@ -1,0 +1,4 @@
+track_uri,track_name,artist_names,artist_uris,label,release_date,all_uris
+spotify:track:tx1,Choosin' Texas,Ella Langley,spotify:artist:A1,Label,2026-02-01,spotify:track:tx1
+spotify:track:d1,Dead Fresh,Brad Paisley,spotify:artist:A2,Label,2026-04-01,spotify:track:d1|spotify:track:d2
+spotify:track:unrelated,Other,Someone,spotify:artist:Z,Label,2020-01-01,spotify:track:unrelated

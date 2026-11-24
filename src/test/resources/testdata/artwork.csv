@@ -1,0 +1,5 @@
+uri,type,image_url,last_seen_date
+spotify:track:tx1,song,https://i.scdn.co/image/tx1,2026-11-08
+spotify:track:d2,song,https://i.scdn.co/image/d2,2026-11-08
+spotify:track:tx1,album,https://i.scdn.co/image/wrongtype,2026-11-08
+spotify:track:nope,song,https://i.scdn.co/image/nope,2026-11-08
