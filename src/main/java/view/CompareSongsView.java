@@ -5,6 +5,8 @@ import interface_adapter.compare_songs.CompareSongsState;
 import interface_adapter.compare_songs.CompareSongsState.Comparison;
 import interface_adapter.compare_songs.CompareSongsState.SongOption;
 import interface_adapter.compare_songs.CompareSongsViewModel;
+import interface_adapter.compare_songs.ComparisonBookmarkStore;
+import interface_adapter.compare_songs.ComparisonBookmarkStore.SavedPair;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -13,7 +15,10 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
@@ -48,6 +53,8 @@ public final class CompareSongsView extends JPanel
   private final JComboBox<SongOption> firstChoices = new JComboBox<>();
   private final JComboBox<SongOption> secondChoices = new JComboBox<>();
   private final JComboBox<Market> market = new JComboBox<>(Market.values());
+  private final ComparisonBookmarkStore store;
+  private final JButton save = new JButton("Save pair");
   private final JLabel message = new JLabel();
   private final JPanel results = new JPanel(new BorderLayout(GAP, GAP));
   private final DefaultTableModel tableModel = new DefaultTableModel();
@@ -55,9 +62,13 @@ public final class CompareSongsView extends JPanel
   private final ChartPanel rankChart = new ChartPanel(null);
 
   /** Builds the view and subscribes it to the comparison view model. */
-  public CompareSongsView(CompareSongsController controller, CompareSongsViewModel viewModel) {
+  public CompareSongsView(
+      CompareSongsController controller,
+      CompareSongsViewModel viewModel,
+      ComparisonBookmarkStore store) {
     super(new BorderLayout(GAP, GAP));
     this.controller = controller;
+    this.store = store;
     this.viewModel = viewModel;
 
     setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
@@ -100,6 +111,11 @@ public final class CompareSongsView extends JPanel
     actions.add(marketLabel);
     actions.add(market);
     actions.add(compare);
+    save.addActionListener(event -> savePair());
+    JButton load = new JButton("Load saved pair");
+    load.addActionListener(event -> loadPair());
+    actions.add(save);
+    actions.add(load);
 
     final JPanel form = new JPanel(new BorderLayout(GAP, GAP));
     form.add(titles, BorderLayout.NORTH);
@@ -143,11 +159,64 @@ public final class CompareSongsView extends JPanel
   private void render(CompareSongsState state) {
     showChoices(firstChoices, state.firstChoices());
     showChoices(secondChoices, state.secondChoices());
+    save.setEnabled(state.comparison().isPresent());
     message.setText(state.message());
     state.comparison().ifPresentOrElse(this::showComparison, () -> results.setVisible(false));
   }
 
+  private void savePair() {
+    Comparison result = viewModel.getState().comparison().orElseThrow();
+    Market selected = (Market) market.getSelectedItem();
+    try {
+      store.save(
+          new SavedPair(
+              result.first().title(),
+              result.first().uri(),
+              result.second().title(),
+              result.second().uri(),
+              selected.code));
+      message.setText("Comparison saved.");
+    } catch (IOException error) {
+      message.setText("Could not save the comparison: " + error.getMessage());
+    }
+  }
+
+  private void loadPair() {
+    try {
+      Optional<SavedPair> saved = store.load();
+      if (saved.isEmpty()) {
+        message.setText("No saved comparison yet.");
+        return;
+      }
+      SavedPair pair = saved.get();
+      Market savedMarket =
+          Arrays.stream(Market.values())
+              .filter(item -> item.code.equals(pair.market()))
+              .findFirst()
+              .orElseThrow(() -> new IOException("Unknown saved market."));
+      market.setSelectedItem(savedMarket);
+      restoreSong(firstTitle, firstChoices, pair.firstTitle(), pair.firstUri());
+      restoreSong(secondTitle, secondChoices, pair.secondTitle(), pair.secondUri());
+      controller.execute(
+          pair.firstTitle(),
+          pair.secondTitle(),
+          savedMarket.code,
+          pair.firstUri(),
+          pair.secondUri());
+    } catch (IOException error) {
+      message.setText("Could not load the comparison: " + error.getMessage());
+    }
+  }
+
+  private static void restoreSong(
+      JTextField field, JComboBox<SongOption> choices, String title, String uri) {
+    field.setText(title);
+    showChoices(choices, List.of(new SongOption(uri, title)));
+    choices.setSelectedIndex(0);
+  }
+
   private void invalidateResult() {
+    save.setEnabled(false);
     results.setVisible(false);
     message.setText("Click Compare to update the comparison.");
   }

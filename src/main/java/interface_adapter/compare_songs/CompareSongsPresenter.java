@@ -93,7 +93,12 @@ public final class CompareSongsPresenter implements CompareSongsOutputBoundary {
   }
 
   private static DisplaySong displaySong(SongStats stats) {
-    return new DisplaySong(songLabel(stats.song()), stats.bestRank(), stats.averageRank());
+    return new DisplaySong(
+        stats.song().uri(),
+        stats.song().title(),
+        songLabel(stats.song()),
+        stats.bestRank(),
+        stats.averageRank());
   }
 
   private static String songLabel(Song song) {

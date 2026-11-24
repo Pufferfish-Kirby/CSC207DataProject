@@ -122,7 +122,7 @@ class MainTest {
         });
   }
 
-  private static <T extends Component> Stream<T> components(Container container, Class<T> type) {
+  static <T extends Component> Stream<T> components(Container container, Class<T> type) {
     return Arrays.stream(container.getComponents())
         .flatMap(
             component ->

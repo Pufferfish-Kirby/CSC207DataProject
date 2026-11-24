@@ -122,6 +122,15 @@ class CompareSongsInteractorTest {
     assertEquals(Winner.SECOND, output.result.overallWinner());
   }
 
+  @Test
+  void findReportsMissingInputAndUnknownKeywordsWithoutSelectingASong() {
+    interactor.findSongs("   ", true);
+    assertEquals("Enter a song title or keywords.", output.error);
+    interactor.findSongs("  missing  ", false);
+    assertEquals("Song not found: missing", output.error);
+    assertNull(output.choices);
+  }
+
   private void compare(String first, String second, String country) {
     interactor.execute(new CompareSongsInputData(first, second, country, "", ""));
   }

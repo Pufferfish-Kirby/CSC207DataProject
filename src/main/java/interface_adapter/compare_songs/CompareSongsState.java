@@ -22,7 +22,8 @@ public record CompareSongsState(
   public record Comparison(DisplaySong first, DisplaySong second, List<Metric> metrics) {}
 
   /** A song label and its two rank values for the chart. */
-  public record DisplaySong(String label, int bestRank, double averageRank) {}
+  public record DisplaySong(
+      String uri, String title, String label, int bestRank, double averageRank) {}
 
   /** One row in the comparison table. */
   public record Metric(String label, String firstValue, String secondValue) {}
