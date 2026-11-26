@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import entity.ChartEntry;
 import entity.ChartHistory;
 import entity.Song;
+import entity.Trend;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import use_case.song_history.SongHistoryOutputData.Trend;
 
 class SongHistoryInteractorTest {
   private static final String CANADA = "ca";

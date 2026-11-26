@@ -1,5 +1,6 @@
 package view;
 
+import entity.Country;
 import interface_adapter.song_history.SongHistoryController;
 import interface_adapter.song_history.SongHistoryState;
 import interface_adapter.song_history.SongHistoryState.HistoryResult;
@@ -43,7 +44,7 @@ public final class SongHistoryView extends JPanel
   private final SongHistoryViewModel viewModel;
   private final JTextField title = new JTextField(INPUT_COLUMNS);
   private final JComboBox<SongOption> choices = new JComboBox<>();
-  private final JComboBox<Market> market = new JComboBox<>(Market.values());
+  private final JComboBox<String> market = new JComboBox<>();
   private final JLabel message = new JLabel();
   private final JTextArea facts = new JTextArea();
   private final ChartPanel rankChart = new ChartPanel(null);
@@ -58,6 +59,10 @@ public final class SongHistoryView extends JPanel
     setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
     setPreferredSize(new Dimension(VIEW_WIDTH, VIEW_HEIGHT));
     message.putClientProperty("html.disable", true);
+    for (Country country : Country.values()) {
+      market.addItem(country.displayName());
+    }
+    market.setSelectedItem(Country.CANADA.displayName());
     add(createForm(), BorderLayout.NORTH);
     add(createResults(), BorderLayout.CENTER);
 
@@ -67,9 +72,9 @@ public final class SongHistoryView extends JPanel
 
   @Override
   public void actionPerformed(ActionEvent event) {
-    final Market selection = (Market) market.getSelectedItem();
+    final Country selection = Country.fromDisplayName((String) market.getSelectedItem());
     final SongOption option = (SongOption) choices.getSelectedItem();
-    controller.execute(title.getText(), selection.code, option == null ? "" : option.uri());
+    controller.execute(title.getText(), selection.code(), option == null ? "" : option.uri());
   }
 
   @Override
@@ -81,7 +86,7 @@ public final class SongHistoryView extends JPanel
     final JLabel titleLabel = new JLabel("Song title");
     titleLabel.setLabelFor(title);
     title.addActionListener(this);
-    final JLabel marketLabel = new JLabel("Chart market");
+    final JLabel marketLabel = new JLabel("Country");
     marketLabel.setLabelFor(market);
     final JButton lookUp = new JButton("Look up");
     lookUp.addActionListener(this);
@@ -128,9 +133,14 @@ public final class SongHistoryView extends JPanel
     facts.setText(result.songLabel() + "\n" + String.join("\n", result.facts()));
 
     final TimeSeries series = new TimeSeries("Daily rank");
+    LocalDate previous = null;
     for (RankPoint point : result.points()) {
-      final LocalDate date = point.date();
-      series.add(new Day(date.getDayOfMonth(), date.getMonthValue(), date.getYear()), point.rank());
+      if (previous != null && !point.date().equals(previous.plusDays(1))) {
+        // An empty value on the first missing day makes JFreeChart break the line there.
+        series.add(day(previous.plusDays(1)), (Number) null);
+      }
+      series.add(day(point.date()), point.rank());
+      previous = point.date();
     }
     final JFreeChart chart =
         ChartFactory.createTimeSeriesChart(
@@ -141,23 +151,7 @@ public final class SongHistoryView extends JPanel
     results.setVisible(true);
   }
 
-  private enum Market {
-    CANADA("Canada", "ca"),
-    GLOBAL("Global", "global"),
-    UNITED_STATES("United States", "us"),
-    UNITED_KINGDOM("United Kingdom", "gb");
-
-    private final String label;
-    private final String code;
-
-    Market(String label, String code) {
-      this.label = label;
-      this.code = code;
-    }
-
-    @Override
-    public String toString() {
-      return label;
-    }
+  private static Day day(LocalDate date) {
+    return new Day(date.getDayOfMonth(), date.getMonthValue(), date.getYear());
   }
 }

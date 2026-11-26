@@ -1,6 +1,7 @@
 package interface_adapter.song_history;
 
 import entity.Song;
+import entity.Trend;
 import interface_adapter.song_history.SongHistoryState.HistoryResult;
 import interface_adapter.song_history.SongHistoryState.RankPoint;
 import interface_adapter.song_history.SongHistoryState.SongOption;
@@ -8,7 +9,6 @@ import java.util.List;
 import java.util.Optional;
 import use_case.song_history.SongHistoryOutputBoundary;
 import use_case.song_history.SongHistoryOutputData;
-import use_case.song_history.SongHistoryOutputData.Trend;
 
 /** Formats a song's chart history and messages for the view model. */
 public final class SongHistoryPresenter implements SongHistoryOutputBoundary {

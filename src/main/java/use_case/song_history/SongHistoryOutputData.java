@@ -2,6 +2,7 @@ package use_case.song_history;
 
 import entity.ChartEntry;
 import entity.Song;
+import entity.Trend;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -27,13 +28,4 @@ public record SongHistoryOutputData(
     int bestRank,
     LocalDate bestRankDate,
     int daysCharted,
-    Trend trend) {
-
-  /** The direction of a song's recent chart run. */
-  public enum Trend {
-    RISING,
-    FADING,
-    STEADY,
-    NOT_ENOUGH_DATA
-  }
-}
+    Trend trend) {}
