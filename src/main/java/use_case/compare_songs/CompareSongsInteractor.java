@@ -81,11 +81,13 @@ public final class CompareSongsInteractor implements CompareSongsInputBoundary {
   }
 
   private List<Song> findMatches(String title, String selectedUri) {
-    final List<Song> matches = dataAccess.searchSongsByTitle(title);
     if (selectedUri.isEmpty()) {
-      return matches;
+      final List<Song> exact = dataAccess.findSongsByTitle(title);
+      return exact.size() == 1 ? exact : dataAccess.searchSongsByTitle(title);
     }
-    return matches.stream().filter(song -> song.uri().equals(selectedUri)).toList();
+    return dataAccess.searchSongsByTitle(title).stream()
+        .filter(song -> song.uri().equals(selectedUri))
+        .toList();
   }
 
   private static SongStats stats(Song song, ChartHistory history) {
