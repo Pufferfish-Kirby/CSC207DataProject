@@ -144,6 +144,11 @@ class CompareSongsInteractorTest {
     }
 
     @Override
+    public List<Song> searchSongsByTitle(String query) {
+      return findSongsByTitle(query);
+    }
+
+    @Override
     public Optional<ChartHistory> findChartHistory(String songUri, String country) {
       return CANADA.equals(country)
           ? Optional.ofNullable(histories.get(songUri))
