@@ -1,7 +1,6 @@
 package app;
 
 import data_access.ClaudeSongInsightGenerator;
-import data_access.CsvArtistDataAccessObject;
 import data_access.CsvChartDataAccessObject;
 import data_access.ItunesGenreDataAccessObject;
 import data_access.SongInsightProxy;
@@ -14,9 +13,6 @@ import interface_adapter.explain_song.ExplainSongViewModel;
 import interface_adapter.song_history.SongHistoryController;
 import interface_adapter.song_history.SongHistoryPresenter;
 import interface_adapter.song_history.SongHistoryViewModel;
-import interface_adapter.view_artist_profile.ViewArtistProfileController;
-import interface_adapter.view_artist_profile.ViewArtistProfilePresenter;
-import interface_adapter.view_artist_profile.ViewArtistProfileViewModel;
 import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -30,12 +26,9 @@ import use_case.explain_song.ExplainSongDataAccessInterface;
 import use_case.explain_song.ExplainSongInteractor;
 import use_case.song_history.SongHistoryDataAccessInterface;
 import use_case.song_history.SongHistoryInteractor;
-import use_case.view_artist_profile.ViewArtistProfileDataAccessInterface;
-import use_case.view_artist_profile.ViewArtistProfileInteractor;
 import view.CompareSongsView;
 import view.ExplainSongView;
 import view.SongHistoryView;
-import view.ViewArtistProfileView;
 
 /**
  * Entry point and Clean Architecture main component for the Spotify Charts Explorer. It constructs
@@ -44,8 +37,6 @@ import view.ViewArtistProfileView;
 public class Main {
   private static final String DATA_DIRECTORY = "data";
   private static final String WINDOW_TITLE = "Spotify Charts Explorer";
-  private static final String ARTISTS_FILE = "artists.csv";
-  private static final String ARTIST_CHARTS_FILE = "charts_artists_daily.csv";
 
   /**
    * Starts the application.
@@ -61,10 +52,7 @@ public class Main {
     try {
       final CsvChartDataAccessObject dataAccess =
           new CsvChartDataAccessObject(Path.of(DATA_DIRECTORY));
-      final CsvArtistDataAccessObject artistData =
-          new CsvArtistDataAccessObject(
-              Path.of(DATA_DIRECTORY, ARTISTS_FILE), Path.of(DATA_DIRECTORY, ARTIST_CHARTS_FILE));
-      SwingUtilities.invokeLater(() -> showWindow(dataAccess, artistData));
+      SwingUtilities.invokeLater(() -> showWindow(dataAccess));
     } catch (IOException error) {
       System.err.println("Could not load Spotify chart data: " + error.getMessage());
       SwingUtilities.invokeLater(
@@ -100,15 +88,6 @@ public class Main {
     return new ExplainSongView(viewModel, controller);
   }
 
-  static ViewArtistProfileView createViewArtistProfileView(
-      ViewArtistProfileDataAccessInterface dataAccess) {
-    final ViewArtistProfileViewModel viewModel = new ViewArtistProfileViewModel();
-    final ViewArtistProfilePresenter presenter = new ViewArtistProfilePresenter(viewModel);
-    final ViewArtistProfileInteractor interactor =
-        new ViewArtistProfileInteractor(dataAccess, presenter);
-    return new ViewArtistProfileView(viewModel, new ViewArtistProfileController(interactor));
-  }
-
   static SongHistoryView createSongHistoryView(SongHistoryDataAccessInterface dataAccess) {
     final SongHistoryViewModel viewModel = new SongHistoryViewModel();
     final SongHistoryPresenter presenter = new SongHistoryPresenter(viewModel);
@@ -117,13 +96,11 @@ public class Main {
     return new SongHistoryView(controller, viewModel);
   }
 
-  private static void showWindow(
-      CsvChartDataAccessObject dataAccess, CsvArtistDataAccessObject artistData) {
+  private static void showWindow(CsvChartDataAccessObject dataAccess) {
     final JTabbedPane tabs = new JTabbedPane();
     tabs.addTab("Song history", createSongHistoryView(dataAccess));
     tabs.addTab("Compare two songs", createCompareSongsView(dataAccess));
     tabs.addTab("Explain a song", createExplainSongView(dataAccess));
-    tabs.addTab("View artist profile", createViewArtistProfileView(artistData));
 
     final JFrame frame = new JFrame(WINDOW_TITLE);
     frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
