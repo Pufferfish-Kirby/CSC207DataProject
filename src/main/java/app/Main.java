@@ -10,6 +10,9 @@ import interface_adapter.compare_songs.CompareSongsViewModel;
 import interface_adapter.explain_song.ExplainSongController;
 import interface_adapter.explain_song.ExplainSongPresenter;
 import interface_adapter.explain_song.ExplainSongViewModel;
+import interface_adapter.song_history.SongHistoryController;
+import interface_adapter.song_history.SongHistoryPresenter;
+import interface_adapter.song_history.SongHistoryViewModel;
 import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -21,8 +24,11 @@ import use_case.compare_songs.CompareSongsDataAccessInterface;
 import use_case.compare_songs.CompareSongsInteractor;
 import use_case.explain_song.ExplainSongDataAccessInterface;
 import use_case.explain_song.ExplainSongInteractor;
+import use_case.song_history.SongHistoryDataAccessInterface;
+import use_case.song_history.SongHistoryInteractor;
 import view.CompareSongsView;
 import view.ExplainSongView;
+import view.SongHistoryView;
 
 /**
  * Entry point and Clean Architecture main component for the Spotify Charts Explorer. It constructs
@@ -82,8 +88,17 @@ public class Main {
     return new ExplainSongView(viewModel, controller);
   }
 
+  static SongHistoryView createSongHistoryView(SongHistoryDataAccessInterface dataAccess) {
+    final SongHistoryViewModel viewModel = new SongHistoryViewModel();
+    final SongHistoryPresenter presenter = new SongHistoryPresenter(viewModel);
+    final SongHistoryInteractor interactor = new SongHistoryInteractor(dataAccess, presenter);
+    final SongHistoryController controller = new SongHistoryController(interactor);
+    return new SongHistoryView(controller, viewModel);
+  }
+
   private static void showWindow(CsvChartDataAccessObject dataAccess) {
     final JTabbedPane tabs = new JTabbedPane();
+    tabs.addTab("Song history", createSongHistoryView(dataAccess));
     tabs.addTab("Compare two songs", createCompareSongsView(dataAccess));
     tabs.addTab("Explain a song", createExplainSongView(dataAccess));
 
