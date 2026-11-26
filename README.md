@@ -20,6 +20,30 @@
 ---
 ## Use Cases
 ### Look up song history (Eva)
+**User story:** As a music fan, I want to look up a song's chart history so that I can see whether it's rising or fading.
+
+**Primary actor:** Music fan
+
+**Preconditions:** Chart data is loaded.
+
+**Trigger:** The fan enters a song title, picks a country, and clicks "Look up".
+
+**Main success scenario:**
+1. The fan enters a song title, picks a country (Canada by default) and clicks "Look up".
+2. The system finds the song and its daily chart history in that country.
+3. The system works out the latest rank, the all-time best rank and its date, and the all-time days on the chart.
+4. The system decides the trend: it compares the average rank of the last 7 recorded days with the 7 before. Better by more than 3 places is rising, worse by more than 3 is fading, otherwise steady.
+5. The system shows the facts, the trend, and a line chart of the daily rank. Days the song was off the chart show as a gap in the line.
+
+**Extensions:**
+- 1a. The title is empty → the system asks the fan to enter a song title.
+- 2a. No song matches → the system shows "Song not found: <title>".
+- 2b. Several songs share the title → the fan chooses the matching artist and release, then looks up again.
+- 2c. The song never charted in the chosen country → the system shows "No chart data for: <title>".
+- 4a. Fewer than 4 recorded days → the trend shows "Not enough recorded days to tell".
+
+**Classes:** `SongHistoryInteractor`, `SongHistoryController`, `SongHistoryPresenter`, `SongHistoryViewModel`, `SongHistoryView`, entities `Song`, `ChartEntry`, `ChartHistory` and `Trend`.
+
 ### Compare two songs (Oliver)
 **User story:** As a music fan, I want to compare two songs side by side so that I can settle which one performed better.
 
