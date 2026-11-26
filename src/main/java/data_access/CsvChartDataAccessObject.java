@@ -22,6 +22,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
@@ -42,6 +44,8 @@ public final class CsvChartDataAccessObject
   private static final String NAME_JOINER = ", ";
   private static final String SONG_TYPE = "song";
   private static final String ARTIST_URIS = "artist_uris";
+  private static final Pattern TITLE_WORD =
+      Pattern.compile("[\\p{L}\\p{M}\\p{N}]+(?:'[\\p{L}\\p{M}\\p{N}]+)*");
 
   private final Map<String, List<Song>> songsByTitle = new HashMap<>();
   private final Map<String, Song> songsByUri = new HashMap<>();
@@ -83,20 +87,20 @@ public final class CsvChartDataAccessObject
 
   @Override
   public List<Song> searchSongsByTitle(String query) {
-    final String normalized = normalize(query.strip());
+    final String normalized = normalizeTitle(query);
     if (normalized.isEmpty()) {
       return List.of();
     }
-    final String[] keywords = normalized.split("\\s+");
-    final Set<Song> exact = new HashSet<>();
-    final Set<Song> matches = new HashSet<>();
+    final List<String> keywords = titleWords(normalized);
+    final List<Song> exactMatches = findSongsByTitle(query);
+    if (keywords.isEmpty()) {
+      return exactMatches;
+    }
+    final Set<Song> exact = new HashSet<>(exactMatches);
+    final Set<Song> matches = new HashSet<>(exactMatches);
     songsByTitle.forEach(
         (title, songs) -> {
-          final String searchable = normalize(title);
-          if (searchable.equals(normalized)) {
-            exact.addAll(songs);
-          }
-          if (containsKeywords(searchable, keywords)) {
+          if (containsKeywords(title, keywords)) {
             matches.addAll(songs);
           }
         });
@@ -110,13 +114,12 @@ public final class CsvChartDataAccessObject
         .toList();
   }
 
-  private static boolean containsKeywords(String title, String[] keywords) {
-    for (String keyword : keywords) {
-      if (!title.contains(keyword)) {
-        return false;
-      }
-    }
-    return true;
+  private static boolean containsKeywords(String title, List<String> keywords) {
+    return keywords.stream().allMatch(title::contains) && titleWords(title).containsAll(keywords);
+  }
+
+  private static List<String> titleWords(String title) {
+    return TITLE_WORD.matcher(title).results().map(MatchResult::group).toList();
   }
 
   @Override
