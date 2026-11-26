@@ -17,10 +17,33 @@
 ### As a music fan, I want to compare two songs side by side so that I can settle which one performed better.
 ### As a music fan, I want to see an artist’s chart stats (best rank, total days charted) so that I can gauge how big they really are.
 ### As a music fan, I want a plain-language explanation of a song's chart run, and answers to my own questions about it, so that I understand how the song is really doing beyond the graphs. (James)
-(Add additional user stories as needed.)
 ---
 ## Use Cases
 ### Look up song history (Eva)
+**User story:** As a music fan, I want to look up a song's chart history so that I can see whether it's rising or fading.
+
+**Primary actor:** Music fan
+
+**Preconditions:** Chart data is loaded.
+
+**Trigger:** The fan enters a song title, picks a country, and clicks "Look up".
+
+**Main success scenario:**
+1. The fan enters a song title, picks a country (Canada by default) and clicks "Look up".
+2. The system finds the song and its daily chart history in that country.
+3. The system works out the latest rank, the all-time best rank and its date, and the all-time days on the chart.
+4. The system decides the trend: it compares the average rank of the last 7 recorded days with the 7 before. Better by more than 3 places is rising, worse by more than 3 is fading, otherwise steady.
+5. The system shows the facts, the trend, and a line chart of the daily rank. Days the song was off the chart show as a gap in the line.
+
+**Extensions:**
+- 1a. The title is empty → the system asks the fan to enter a song title.
+- 2a. No song matches → the system shows "Song not found: <title>".
+- 2b. Several songs share the title → the fan chooses the matching artist and release, then looks up again.
+- 2c. The song never charted in the chosen country → the system shows "No chart data for: <title>".
+- 4a. Fewer than 4 recorded days → the trend shows "Not enough recorded days to tell".
+
+**Classes:** `SongHistoryInteractor`, `SongHistoryController`, `SongHistoryPresenter`, `SongHistoryViewModel`, `SongHistoryView`, entities `Song`, `ChartEntry`, `ChartHistory` and `Trend`.
+
 ### Compare two songs (Oliver)
 **User story:** As a music fan, I want to compare two songs side by side so that I can settle which one performed better.
 
@@ -53,6 +76,31 @@ multiple dates, the table shows the earliest reported date.
 
 
 ### View artist profile (Miyuki)
+**User story:** As a music fan, I want to see an artist’s chart stats (best rank, total days charted) so that I can gauge how big they really are.
+
+**Primary actor:** Music fan
+
+**Preconditions:** Chart data is loaded.
+
+**Trigger:** The fan enters an artist name and clicks "View Profile".
+
+**Main success scenario:**
+1. The fan enters an artist name and clicks "ViewProfile".
+2. The system finds the artist in the artist data.
+3. The system finds the artist's rows in the daily artist chart for each of the four charts (Global, Canada, United Kingdom, United States).
+4. For each chart where the artist appears, the system works out the best rank in the chart window and its date (the earliest date if the best rank was reached more than once), days charted in the window, average rank, and peak rank and total days on the chart since their first chart entry.
+5. The system displays the artist's current monthly listeners and listener ranking, followed by the stats for each chart where they charted.
+
+**Extensions:**
+- 1a. The artist name is empty → the system asks the fan to enter an artist name.
+- 2a. No artist matches → the system shows "Artist not found: <name>".
+- 2b. Several different artists match → the system gives the dropdown lists every artist whose name contains the typed text (name and monthly listeners) so the fan can pick one.
+- 3a. The artist charted on none of the four charts → the system says they did not chart in this period and still shows their monthly listeners and listener ranking.
+- 4a. The artist charted on some charts but not others → the system shows only the charts where they charted.
+
+**Classes:** `ViewArtistProfileInteractor`, `ViewArtistProfileController`, `ViewArtistProfilePresenter`, `ViewArtistProfileViewModel`, `ViewArtistProfileView`, entities `Artist`, `Country` and `ArtistPerformance`.
+
+
 ### Explain a song's chart run (James)
 **User story:** As a music fan, I want a plain-language explanation of a song's chart run, and answers to my own questions about it, so that I understand how the song is really doing beyond the graphs.
 
@@ -100,6 +148,11 @@ One song's position on one day's chart: the date, rank and number of streams.
 All the chart entries of one song in one country, used to work out its best rank, days on the chart and recent trend.
 ### Country
 One of the four charts we keep: Canada, US, UK or Global.
+### Artist
+One artist, identified by their Spotify URI, with their name, current monthly listeners and monthly listener ranking.
+### ArtistPerformance
+One artist's position on daily artist chart: the date, country, rank, Spotify URI, best rank achieved, date of peak rank, and total days on the chart.
+
 ---
 ## API Usage
 **API Name:**
