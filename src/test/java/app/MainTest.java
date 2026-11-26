@@ -143,6 +143,11 @@ class MainTest {
     }
 
     @Override
+    public List<Song> searchSongsByTitle(String query) {
+      return findSongsByTitle(query);
+    }
+
+    @Override
     public Optional<ChartHistory> findChartHistory(String songUri, String country) {
       final LocalDate date = LocalDate.of(2026, 11, 8);
       final int baseRank = FIRST.uri().equals(songUri) ? 1 : 2;
