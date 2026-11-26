@@ -4,26 +4,28 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import entity.Artist;
+import entity.ArtistPerformance;
 import entity.ChartEntry;
 import entity.ChartHistory;
+import entity.Country;
 import entity.Song;
 import java.awt.Component;
 import java.awt.Container;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import org.jfree.chart.ChartPanel;
 import org.junit.jupiter.api.Test;
 import use_case.compare_songs.CompareSongsDataAccessInterface;
+import use_case.view_artist_profile.ViewArtistProfileDataAccessInterface;
 import view.CompareSongsView;
+import view.ViewArtistProfileView;
 
 class MainTest {
   private static final Song FIRST = new Song("first", "Shared", "Artist A", null);
@@ -143,6 +145,11 @@ class MainTest {
     }
 
     @Override
+    public List<Song> searchSongsByTitle(String query) {
+      return findSongsByTitle(query);
+    }
+
+    @Override
     public Optional<ChartHistory> findChartHistory(String songUri, String country) {
       final LocalDate date = LocalDate.of(2026, 11, 8);
       final int baseRank = FIRST.uri().equals(songUri) ? 1 : 2;
@@ -150,6 +157,72 @@ class MainTest {
       return Optional.of(
           new ChartHistory(
               List.of(new ChartEntry(date, country, rank, 100, rank, date, 1, 1, "NEW_ENTRY"))));
+    }
+  }
+
+  @Test
+  void artistProfileViewShowsDropdownProfileAndMessagesInOnePlace() throws Exception {
+    SwingUtilities.invokeAndWait(
+        () -> {
+          final ViewArtistProfileView view = Main.createViewArtistProfileView(new ArtistData());
+          final JTextField name = components(view, JTextField.class).findFirst().orElseThrow();
+          final JButton search = components(view, JButton.class).findFirst().orElseThrow();
+
+          name.setText("Drake");
+          search.doClick(0);
+          final JComboBox<?> choices = components(view, JComboBox.class).findFirst().orElseThrow();
+          assertEquals(3, choices.getItemCount());
+          assertTrue(
+              components(view, JLabel.class)
+                  .map(JLabel::getText)
+                  .anyMatch("Several artists match. Choose the one you mean:"::equals));
+
+          choices.setSelectedIndex(1);
+          final JTextArea profile = components(view, JTextArea.class).findFirst().orElseThrow();
+          assertTrue(profile.getText().contains("Monthly listeners: 93,827,617"));
+          assertTrue(components(view, JComboBox.class).findAny().isEmpty());
+
+          name.setText("Zzz");
+          search.doClick(0);
+          assertTrue(
+              components(view, JLabel.class)
+                  .map(JLabel::getText)
+                  .anyMatch("Artist not found: Zzz"::equals));
+
+          name.setText("");
+          search.doClick(0);
+          assertTrue(
+              components(view, JLabel.class)
+                  .map(JLabel::getText)
+                  .anyMatch("Please enter an artist name."::equals));
+        });
+  }
+
+  private static final class ArtistData implements ViewArtistProfileDataAccessInterface {
+    private final List<Artist> artists =
+        List.of(
+            new Artist("spotify:artist:real", "Drake", 93_827_617L, 1),
+            new Artist("spotify:artist:other", "Drake", null, null));
+
+    @Override
+    public List<Artist> findArtistsByName(String name) {
+      final List<Artist> found = new ArrayList<>();
+      for (Artist artist : artists) {
+        if (artist.name().toLowerCase(Locale.ROOT).contains(name.toLowerCase(Locale.ROOT))) {
+          found.add(artist);
+        }
+      }
+      return found;
+    }
+
+    @Override
+    public Optional<Artist> findArtistByUri(String uri) {
+      return artists.stream().filter(artist -> artist.uri().equals(uri)).findFirst();
+    }
+
+    @Override
+    public List<ArtistPerformance> getPerformances(String artistUri, Country country) {
+      return List.of();
     }
   }
 }

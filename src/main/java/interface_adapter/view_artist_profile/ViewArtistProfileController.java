@@ -22,11 +22,15 @@ public class ViewArtistProfileController {
    * @param artistName the name the fan typed
    */
   public void execute(String artistName) {
-    execute(artistName, "");
+    interactor.execute(new ViewArtistProfileInputData(artistName, ""));
   }
 
-  /** Looks up the selected artist within the current search results. */
-  public void execute(String artistName, String selectedUri) {
-    interactor.execute(new ViewArtistProfileInputData(artistName, selectedUri));
+  /**
+   * Runs the use case for an artist the fan picked from the dropdown.
+   *
+   * @param artistUri the picked artist's URI
+   */
+  public void selectArtist(String artistUri) {
+    interactor.execute(new ViewArtistProfileInputData("", artistUri));
   }
 }

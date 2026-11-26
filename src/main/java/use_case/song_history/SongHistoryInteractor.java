@@ -6,7 +6,7 @@ import entity.Song;
 import java.util.List;
 import java.util.Optional;
 
-/** Looks up one song's chart history in a market and decides whether it is rising or fading. */
+/** Looks up one song's chart history in a market and reports whether it is rising or fading. */
 public final class SongHistoryInteractor implements SongHistoryInputBoundary {
   private final SongHistoryDataAccessInterface dataAccess;
   private final SongHistoryOutputBoundary presenter;
@@ -43,19 +43,19 @@ public final class SongHistoryInteractor implements SongHistoryInputBoundary {
       return;
     }
 
-    final List<ChartEntry> entries = history.get().dailyEntries();
-    final ChartEntry latest = history.get().latest();
+    final ChartHistory chart = history.get();
+    final ChartEntry latest = chart.latest();
     presenter.prepareSuccessView(
         new SongHistoryOutputData(
             song,
             input.country(),
-            entries,
+            chart.dailyEntries(),
             latest.rank(),
             latest.date(),
-            history.get().bestRank(),
-            history.get().bestRankDate(),
-            history.get().daysCharted(),
-            history.get().trend()));
+            chart.bestRank(),
+            chart.bestRankDate(),
+            chart.daysCharted(),
+            chart.trend()));
   }
 
   /** Keeps the fan's pick if it still matches the title; otherwise returns every match. */

@@ -1,9 +1,11 @@
 package interface_adapter.compare_songs;
 
+import entity.Country;
 import entity.Song;
 import interface_adapter.compare_songs.CompareSongsState.Comparison;
 import interface_adapter.compare_songs.CompareSongsState.DisplaySong;
 import interface_adapter.compare_songs.CompareSongsState.Metric;
+import interface_adapter.compare_songs.CompareSongsState.RestoredPair;
 import interface_adapter.compare_songs.CompareSongsState.SongOption;
 import java.util.List;
 import java.util.Locale;
@@ -13,9 +15,12 @@ import use_case.compare_songs.CompareSongsOutputData;
 import use_case.compare_songs.CompareSongsOutputData.SongChoices;
 import use_case.compare_songs.CompareSongsOutputData.SongStats;
 import use_case.compare_songs.CompareSongsOutputData.Winner;
+import use_case.compare_songs.ComparisonBookmarkDataAccessInterface.SavedPair;
+import use_case.compare_songs.ComparisonBookmarkOutputBoundary;
 
 /** Formats comparison results and messages for the view model. */
-public final class CompareSongsPresenter implements CompareSongsOutputBoundary {
+public final class CompareSongsPresenter
+    implements CompareSongsOutputBoundary, ComparisonBookmarkOutputBoundary {
   private static final int MAX_OPTIONS = 50;
   private final CompareSongsViewModel viewModel;
 
@@ -73,6 +78,20 @@ public final class CompareSongsPresenter implements CompareSongsOutputBoundary {
   @Override
   public void prepareFailView(String error) {
     viewModel.setState(new CompareSongsState(error, List.of(), List.of(), Optional.empty()));
+  }
+
+  @Override
+  public void prepareBookmarkMessage(String message) {
+    viewModel.setBookmarkMessage(message);
+  }
+
+  @Override
+  public void prepareRestoredPair(SavedPair pair, Country market) {
+    viewModel.restorePair(
+        new RestoredPair(
+            new SongOption(pair.firstUri(), pair.firstTitle()),
+            new SongOption(pair.secondUri(), pair.secondTitle()),
+            market.displayName()));
   }
 
   private static Metric metric(String label, String first, String second, Winner winner) {

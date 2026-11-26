@@ -1,6 +1,5 @@
 package data_access;
 
-import interface_adapter.compare_songs.ComparisonBookmarkStore;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -10,9 +9,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import java.util.Properties;
+import use_case.compare_songs.ComparisonBookmarkDataAccessInterface;
 
 /** A UTF-8 properties file containing the fan's saved comparison. */
-public final class FileComparisonBookmarkStore implements ComparisonBookmarkStore {
+public final class FileComparisonBookmarkStore implements ComparisonBookmarkDataAccessInterface {
   private final Path file;
 
   /** Uses the specified file, creating its parent folder on the first save. */

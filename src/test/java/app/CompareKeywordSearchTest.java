@@ -37,6 +37,8 @@ class CompareKeywordSearchTest {
         exact,See You Again,Another artist,,exact
         tyler,See You Again (feat. Kali Uchis),"Tyler, The Creator|Kali Uchis",2017-07-21,tyler|alias
         kanye,Flashing Lights,Kanye West,,kanye
+        live,Flashing Lights (Live),Other artist,,live
+        minute,A Minute,Other artist,,minute
         unrelated,See You Tomorrow,A singer,,unrelated
         """);
     Files.writeString(
@@ -59,6 +61,9 @@ class CompareKeywordSearchTest {
         access.searchSongsByTitle("  UCHIS  again  ").stream().map(Song::title).toList());
     assertEquals(
         List.of(TYLER), access.searchSongsByTitle("alternate").stream().map(Song::title).toList());
+    assertEquals(
+        List.of("A Minute"), access.searchSongsByTitle("a").stream().map(Song::title).toList());
+    assertTrue(access.searchSongsByTitle("flash").isEmpty());
     assertTrue(access.searchSongsByTitle("again missing").isEmpty());
     assertTrue(access.searchSongsByTitle("  ").isEmpty());
     assertEquals(
@@ -88,10 +93,11 @@ class CompareKeywordSearchTest {
           assertEquals(2, choices.getFirst().getItemCount());
           assertTrue(choices.getFirst().getItemAt(1).toString().contains(TYLER));
           choices.getFirst().setSelectedIndex(1);
-          fields.getLast().setText("flash");
+          fields.getLast().setText("Flashing");
           find.getLast().doClick(0);
-          assertEquals(1, choices.getLast().getItemCount());
+          assertEquals(2, choices.getLast().getItemCount());
           assertEquals(1, choices.getFirst().getSelectedIndex());
+          choices.getLast().setSelectedIndex(0);
           compare.doClick(0);
           final JTable table = components(view, JTable.class).findFirst().orElseThrow();
           assertTrue(table.getColumnName(1).contains(TYLER));
@@ -101,6 +107,25 @@ class CompareKeywordSearchTest {
           compare.doClick(0);
           assertTrue(choices.getFirst().isVisible());
           assertEquals(-1, choices.getFirst().getSelectedIndex());
+        });
+  }
+
+  @Test
+  void compareUsesAUniqueExactTitleBeforeOfferingKeywordChoices() throws Exception {
+    SwingUtilities.invokeAndWait(
+        () -> {
+          final CompareSongsView view = Main.createCompareSongsView(access);
+          final List<JTextField> fields = components(view, JTextField.class).toList();
+          fields.getFirst().setText("Flashing Lights");
+          fields.getLast().setText("kali uchis");
+          components(view, JButton.class)
+              .filter(b -> "Compare".equals(b.getText()))
+              .findFirst()
+              .orElseThrow()
+              .doClick(0);
+          final JTable table = components(view, JTable.class).findFirst().orElseThrow();
+          assertTrue(table.getColumnName(1).contains("Flashing Lights"));
+          assertTrue(table.getColumnName(2).contains(TYLER));
         });
   }
 

@@ -1,8 +1,8 @@
 package data_access;
 
 import entity.Artist;
-import entity.ArtistChartEntry;
-import entity.Chart;
+import entity.ArtistPerformance;
+import entity.Country;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
@@ -22,7 +23,8 @@ import use_case.view_artist_profile.ViewArtistProfileDataAccessInterface;
 /** Reads artists.csv and charts_artists_daily.csv into memory. */
 public class CsvArtistDataAccessObject implements ViewArtistProfileDataAccessInterface {
   private final List<Artist> artists = new ArrayList<>();
-  private final Map<String, List<ArtistChartEntry>> entriesByArtistAndChart = new HashMap<>();
+  private final Map<String, Artist> artistsByUri = new HashMap<>();
+  private final Map<String, List<ArtistPerformance>> entriesByArtistAndCountry = new HashMap<>();
 
   /**
    * Loads both files.
@@ -49,20 +51,27 @@ public class CsvArtistDataAccessObject implements ViewArtistProfileDataAccessInt
   }
 
   @Override
-  public List<ArtistChartEntry> getChartEntries(String artistUri, Chart chart) {
-    return entriesByArtistAndChart.getOrDefault(key(artistUri, chart), List.of());
+  public Optional<Artist> findArtistByUri(String uri) {
+    return Optional.ofNullable(artistsByUri.get(uri));
+  }
+
+  @Override
+  public List<ArtistPerformance> getPerformances(String artistUri, Country country) {
+    return entriesByArtistAndCountry.getOrDefault(key(artistUri, country), List.of());
   }
 
   private void loadArtists(Path file) throws IOException {
     try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8);
         CSVParser parser = format().parse(reader)) {
       for (CSVRecord record : parser) {
-        artists.add(
+        Artist artist =
             new Artist(
                 record.get("artist_uri"),
                 record.get("artist_name"),
                 parseLong(record.get("monthly_listeners")),
-                parseInt(record.get("monthly_listeners_rank"))));
+                parseInt(record.get("monthly_listeners_rank")));
+        artists.add(artist);
+        artistsByUri.put(artist.uri(), artist);
       }
     }
   }
@@ -71,24 +80,26 @@ public class CsvArtistDataAccessObject implements ViewArtistProfileDataAccessInt
     try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8);
         CSVParser parser = format().parse(reader)) {
       for (CSVRecord record : parser) {
-        Chart chart = Chart.fromCode(record.get("country"));
+        Country country = Country.fromCode(record.get("country"));
         Integer rank = parseInt(record.get("rank"));
-        if (chart == null || rank == null) {
+        if (rank == null) {
           continue;
         }
         String uri = record.get("uri");
         Integer peakRank = parseInt(record.get("peak_rank"));
         Integer daysOnChart = parseInt(record.get("days_on_chart"));
-        ArtistChartEntry entry =
-            new ArtistChartEntry(
+        ArtistPerformance entry =
+            new ArtistPerformance(
                 LocalDate.parse(record.get("date")),
-                chart,
+                country,
                 rank,
                 uri,
                 peakRank == null ? rank : peakRank,
                 parseDate(record.get("peak_date")),
                 daysOnChart == null ? 0 : daysOnChart);
-        entriesByArtistAndChart.computeIfAbsent(key(uri, chart), k -> new ArrayList<>()).add(entry);
+        entriesByArtistAndCountry
+            .computeIfAbsent(key(uri, country), k -> new ArrayList<>())
+            .add(entry);
       }
     }
   }
@@ -97,8 +108,8 @@ public class CsvArtistDataAccessObject implements ViewArtistProfileDataAccessInt
     return CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).get();
   }
 
-  private static String key(String uri, Chart chart) {
-    return uri + "/" + chart.getCode();
+  private static String key(String uri, Country country) {
+    return uri + "/" + country.code();
   }
 
   private static Integer parseInt(String text) {

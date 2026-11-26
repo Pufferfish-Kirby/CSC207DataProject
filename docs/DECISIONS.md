@@ -33,6 +33,10 @@ Last updated: 2026-11-16
 | 15 | Get genres (and other song details) from the iTunes Search service | Decided |
 | 16 | Use our own data to recognize when one song has two IDs | Decided |
 | 17 | Don't use the Spotify Web API for now | Decided (can revisit) |
+| 18 | Send AI explanation requests through a proxy | Decided |
+| 19 | Share song entities and distinguish chart windows | Decided |
+| 20 | Save a comparison between sessions | Decided |
+| 21 | Report milestone line coverage in Maven | Decided |
 
 ---
 
@@ -474,11 +478,29 @@ underscore package names (`use_case.explain_song`, `data_access`, `interface_ada
   (all 48,000 rows checked), but a future data file with gaps would fail to load.
 - Changing these shared classes now affects every feature, so changes need more care.
 
-## Saving a comparison between sessions
+## 20. Save a comparison between sessions
 
-A fan can explicitly save one pair on the local computer and reopen it later. The bookmark
-contains the two canonical titles, their Spotify URIs and the market. Titles make the form
-readable while URIs distinguish different recordings. Loading the pair runs the ordinary
-comparison again, so the result reflects the data available at that time. A temporary file
-and an atomic rename protect the previous bookmark if a write fails. Chart calculations stay
-in the interactor; saving and restoring the form sit outside that layer.
+**The choice.** Save one pair of canonical song titles, recording URIs, and the selected market.
+The comparison controller calls the bookmark use case, which owns the storage interface. The file
+adapter writes the bookmark, and the presenter restores the form on load before recalculating.
+
+**Good side**
+- The recording URIs distinguish songs with the same title.
+- Reopening a pair uses the current chart data.
+- A temporary file and atomic rename protect the previous bookmark if writing fails.
+
+**Bad side**
+- Saving another pair replaces the previous bookmark.
+- A restored recording needs chart data in the current dataset to compare successfully.
+
+## 21. Report milestone line coverage in Maven
+
+**The choice.** Generate JaCoCo reports during `mvn verify`. Use the report to check the
+milestone goal of 100% line coverage in the Entity and Use Case packages.
+
+**Good side**
+- Everyone can run the same command and see uncovered lines while developing.
+- Test failures and Checkstyle violations still fail the build.
+
+**Bad side**
+- The team needs to check the report when preparing a milestone submission.

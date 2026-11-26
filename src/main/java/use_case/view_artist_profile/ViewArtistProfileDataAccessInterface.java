@@ -1,9 +1,10 @@
 package use_case.view_artist_profile;
 
 import entity.Artist;
-import entity.ArtistChartEntry;
-import entity.Chart;
+import entity.ArtistPerformance;
+import entity.Country;
 import java.util.List;
+import java.util.Optional;
 
 /** What the View Artist Profile use case needs from the data layer. */
 public interface ViewArtistProfileDataAccessInterface {
@@ -17,11 +18,19 @@ public interface ViewArtistProfileDataAccessInterface {
   List<Artist> findArtistsByName(String name);
 
   /**
+   * Finds one artist by their unique URI.
+   *
+   * @param uri the artist's URI
+   * @return the artist, or empty if there is none
+   */
+  Optional<Artist> findArtistByUri(String uri);
+
+  /**
    * Gets every daily chart row for an artist on one chart.
    *
    * @param artistUri the artist's URI
-   * @param chart the chart to look at
+   * @param country the chart to look at
    * @return the rows (possibly empty)
    */
-  List<ArtistChartEntry> getChartEntries(String artistUri, Chart chart);
+  List<ArtistPerformance> getPerformances(String artistUri, Country country);
 }

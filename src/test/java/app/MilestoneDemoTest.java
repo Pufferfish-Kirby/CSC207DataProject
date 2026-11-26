@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import data_access.CsvArtistDataAccessObject;
 import data_access.CsvChartDataAccessObject;
 import data_access.FileComparisonBookmarkStore;
+import entity.Country;
 import java.awt.Container;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,6 +17,7 @@ import javax.swing.*;
 import org.jfree.chart.ChartPanel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import use_case.compare_songs.ComparisonBookmarkDataAccessInterface.SavedPair;
 
 class MilestoneDemoTest {
   private static final Path SONGS = Path.of("src/test/resources/testdata");
@@ -29,7 +31,7 @@ class MilestoneDemoTest {
         () -> {
           var tabs = Main.createTabs(songs, artists);
           assertEquals(
-              List.of("Song history", "Compare two songs", "Artist profile", "Explain a song"),
+              List.of("Song history", "Compare two songs", "View artist profile", "Explain a song"),
               IntStream.range(0, tabs.getTabCount()).mapToObj(tabs::getTitleAt).toList());
           var history = (Container) tabs.getComponentAt(0);
           components(history, JTextField.class).findFirst().orElseThrow().setText("Choosin' Texas");
@@ -41,13 +43,10 @@ class MilestoneDemoTest {
           assertTrue(facts.getText().contains("Latest rank: #2 "));
           var markets =
               components(history, JComboBox.class)
-                  .filter(
-                      box -> "Chart market".equals(box.getAccessibleContext().getAccessibleName()))
+                  .filter(box -> box.getItemCount() == Country.values().length)
                   .findFirst()
                   .orElseThrow();
-          markets.setSelectedIndex(2);
-          assertFalse(chart.getParent().isVisible());
-          lookup.doClick(0);
+          markets.setSelectedItem(Country.US.displayName());
           assertTrue(chart.getParent().isVisible());
           assertTrue(facts.getText().contains("Latest rank: #7 "));
           assertEquals(7, chart.getChart().getXYPlot().getDataset().getY(0, 0).intValue());
@@ -59,25 +58,30 @@ class MilestoneDemoTest {
     var artists = artistData();
     SwingUtilities.invokeAndWait(
         () -> {
-          var view = Main.createArtistProfileView(artists);
+          var view = Main.createViewArtistProfileView(artists);
           components(view, JTextField.class).findFirst().orElseThrow().setText("Sam");
           var search = button(view, "View Profile");
-          var choices = components(view, JComboBox.class).findFirst().orElseThrow();
           var profile = components(view, JTextArea.class).findFirst().orElseThrow();
-          for (int index = 0; index < 2; index++) {
+          for (String label : List.of("900 monthly listeners", "listeners unknown")) {
             search.doClick(0);
-            assertEquals(2, choices.getItemCount());
-            assertTrue(choices.getItemAt(1).toString().contains("listeners unknown"));
+            var choices = components(view, JComboBox.class).findFirst().orElseThrow();
+            assertEquals(3, choices.getItemCount());
+            int index =
+                IntStream.range(1, choices.getItemCount())
+                    .filter(i -> choices.getItemAt(i).toString().contains(label))
+                    .findFirst()
+                    .orElseThrow();
             choices.setSelectedIndex(index);
-            search.doClick(0);
+            boolean knownListeners = label.startsWith("900");
             assertTrue(
                 profile
                     .getText()
-                    .contains(index == 0 ? "Monthly listeners: 900" : "Monthly listeners: N/A"));
+                    .contains(
+                        knownListeners ? "Monthly listeners: 900" : "Monthly listeners: N/A"));
             assertTrue(
                 profile
                     .getText()
-                    .contains(index == 0 ? "did not chart" : "Best rank (chart window): #14"));
+                    .contains(knownListeners ? "did not chart" : "Best rank (chart window): #14"));
           }
         });
   }
@@ -94,10 +98,10 @@ class MilestoneDemoTest {
           assertTrue(
               components(view, JLabel.class)
                   .anyMatch(label -> "No saved comparison yet.".equals(label.getText())));
-          fields.getFirst().setText("baby");
+          fields.getFirst().setText("Babydoll");
           fields.getLast().setText("Be Her");
           var compare = button(view, "Compare");
-          compare.doClick(0);
+          button(view, "Find").doClick(0);
           var recordings =
               components(view, JComboBox.class)
                   .filter(
@@ -172,8 +176,7 @@ class MilestoneDemoTest {
     var access = new CsvChartDataAccessObject(temporary);
     var store = new FileComparisonBookmarkStore(temporary.resolve("pair.properties"));
     store.save(
-        new interface_adapter.compare_songs.ComparisonBookmarkStore.SavedPair(
-            "Choosin' Texas", "spotify:track:tx1", "Be Her", "spotify:track:be1", "us"));
+        new SavedPair("Choosin' Texas", "spotify:track:tx1", "Be Her", "spotify:track:be1", "us"));
     SwingUtilities.invokeAndWait(
         () -> {
           var view = Main.createCompareSongsView(access, store);
@@ -183,10 +186,52 @@ class MilestoneDemoTest {
                   .filter(b -> "Chart market".equals(b.getAccessibleContext().getAccessibleName()))
                   .findFirst()
                   .orElseThrow();
-          assertEquals("United States", market.getSelectedItem().toString());
+          assertEquals(Country.US.displayName(), market.getSelectedItem());
           assertEquals(
               "#7 (better)",
               components(view, JTable.class).findFirst().orElseThrow().getValueAt(0, 1));
+        });
+  }
+
+  @Test
+  void bookmarkFailuresArePresentedWithoutClearingTheComparison() throws Exception {
+    var songs = new CsvChartDataAccessObject(SONGS);
+    var file = temporary.resolve("pair.properties");
+    var store = new FileComparisonBookmarkStore(file);
+    store.save(
+        new SavedPair("Choosin' Texas", "spotify:track:tx1", "Be Her", "spotify:track:be1", "bad"));
+    SwingUtilities.invokeAndWait(
+        () -> {
+          var view = Main.createCompareSongsView(songs, store);
+          var fields = components(view, JTextField.class).toList();
+          fields.getFirst().setText("Choosin' Texas");
+          fields.getLast().setText("Be Her");
+          button(view, "Compare").doClick(0);
+          button(view, "Load saved pair").doClick(0);
+          assertTrue(
+              components(view, JLabel.class)
+                  .anyMatch(label -> label.getText().contains("Unknown saved market.")));
+          assertTrue(button(view, "Save pair").isEnabled());
+        });
+    Files.writeString(file, "first.title=Incomplete");
+    SwingUtilities.invokeAndWait(
+        () -> {
+          var view = Main.createCompareSongsView(songs, new FileComparisonBookmarkStore(file));
+          button(view, "Load saved pair").doClick(0);
+          assertTrue(
+              components(view, JLabel.class)
+                  .anyMatch(label -> label.getText().startsWith("Could not load the comparison")));
+          var unwritable =
+              Main.createCompareSongsView(
+                  songs, new FileComparisonBookmarkStore(file.resolve("pair")));
+          var fields = components(unwritable, JTextField.class).toList();
+          fields.getFirst().setText("Choosin' Texas");
+          fields.getLast().setText("Be Her");
+          button(unwritable, "Compare").doClick(0);
+          button(unwritable, "Save pair").doClick(0);
+          assertTrue(
+              components(unwritable, JLabel.class)
+                  .anyMatch(label -> label.getText().startsWith("Could not save the comparison")));
         });
   }
 

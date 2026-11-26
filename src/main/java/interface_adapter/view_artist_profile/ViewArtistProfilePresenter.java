@@ -2,13 +2,18 @@ package interface_adapter.view_artist_profile;
 
 import entity.Artist;
 import interface_adapter.view_artist_profile.ViewArtistProfileState.ArtistOption;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import use_case.view_artist_profile.ArtistChoice;
 import use_case.view_artist_profile.ChartStats;
 import use_case.view_artist_profile.ViewArtistProfileOutputBoundary;
 import use_case.view_artist_profile.ViewArtistProfileOutputData;
 
 /** Presenter: turns use case results into display-ready text. */
 public class ViewArtistProfilePresenter implements ViewArtistProfileOutputBoundary {
+  private static final int SHORT_ID_LENGTH = 6;
+
   private final ViewArtistProfileViewModel viewModel;
 
   /**
@@ -24,45 +29,57 @@ public class ViewArtistProfilePresenter implements ViewArtistProfileOutputBounda
   public void prepareSuccessView(ViewArtistProfileOutputData outputData) {
     ViewArtistProfileState state = new ViewArtistProfileState();
     state.setProfileText(buildText(outputData));
-    viewModel.setState(state);
-    viewModel.firePropertyChange();
+    publish(state);
+  }
+
+  @Override
+  public void prepareSelectionView(List<ArtistChoice> choices) {
+    ViewArtistProfileState state = new ViewArtistProfileState();
+    state.setPrompt("Several artists match. Choose the one you mean:");
+    List<ArtistOption> options = new ArrayList<>();
+    for (ArtistChoice choice : choices) {
+      options.add(new ArtistOption(choice.artist().uri(), label(choice)));
+    }
+    state.setOptions(options);
+    publish(state);
   }
 
   @Override
   public void prepareFailView(String errorMessage) {
     ViewArtistProfileState state = new ViewArtistProfileState();
     state.setErrorMessage(errorMessage);
-    viewModel.setState(state);
-    viewModel.firePropertyChange();
+    publish(state);
   }
 
-  @Override
-  public void prepareSelectionView(List<Artist> artists) {
-    ViewArtistProfileState state = new ViewArtistProfileState();
-    state.setChoices(
-        artists.stream()
-            .map(
-                artist -> {
-                  String listeners =
-                      artist.monthlyListeners() == null
-                          ? "listeners unknown"
-                          : String.format("%,d monthly listeners", artist.monthlyListeners());
-                  return new ArtistOption(
-                      artist.uri(), artist.name() + " (" + listeners + ") · " + artist.uri());
-                })
-            .toList());
-    state.setErrorMessage("Select an artist, then click View Profile.");
+  private void publish(ViewArtistProfileState state) {
     viewModel.setState(state);
-    viewModel.firePropertyChange();
+    viewModel.firePropertyChanged();
+  }
+
+  private static String label(ArtistChoice choice) {
+    Artist artist = choice.artist();
+    String listeners =
+        artist.monthlyListeners() == null
+            ? "listeners unknown"
+            : String.format(Locale.ENGLISH, "%,d monthly listeners", artist.monthlyListeners());
+    String charts =
+        choice.chartedOn().isEmpty()
+            ? "no chart data"
+            : "charted on " + String.join(", ", choice.chartedOn());
+    return artist.name() + " · " + listeners + " · " + charts;
   }
 
   private String buildText(ViewArtistProfileOutputData data) {
     StringBuilder text = new StringBuilder(data.artistName()).append("\n");
     String listeners =
-        data.monthlyListeners() == null ? "N/A" : String.format("%,d", data.monthlyListeners());
+        data.monthlyListeners() == null
+            ? "N/A"
+            : String.format(Locale.ENGLISH, "%,d", data.monthlyListeners());
     text.append("Monthly listeners: ").append(listeners);
     if (data.monthlyListenersRank() != null) {
-      text.append(" (rank #").append(String.format("%,d", data.monthlyListenersRank())).append(")");
+      text.append(" (rank #")
+          .append(String.format(Locale.ENGLISH, "%,d", data.monthlyListenersRank()))
+          .append(")");
     }
     text.append("\n\n");
 
@@ -86,10 +103,11 @@ public class ViewArtistProfilePresenter implements ViewArtistProfileOutputBounda
           .append("\n");
       text.append("  Days charted (chart window): ").append(chart.daysCharted()).append("\n");
       text.append("  Average rank: ")
-          .append(String.format("%.1f", chart.averageRank()))
+          .append(String.format(Locale.ENGLISH, "%.1f", chart.averageRank()))
           .append("\n");
       text.append("  Peak rank since first chart entry: #").append(chart.peakRank()).append("\n");
-      text.append("  Total days on chart: ").append(String.format("%,d", chart.totalDaysOnChart()));
+      text.append("  Total days on chart: ")
+          .append(String.format(Locale.ENGLISH, "%,d", chart.totalDaysOnChart()));
       text.append("\n");
     }
     return text.toString();

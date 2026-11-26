@@ -24,7 +24,7 @@
 The fan enters a full song title, chooses a market, and clicks **Look up**. For a shared title,
 the fan chooses a recording and clicks **Look up** again. The view shows the latest recorded
 rank and date, all-time peak and days charted, a trend over recorded days, and a daily rank
-plot with gaps for missing dates. Changing market hides the old result until the next lookup.
+plot with gaps for missing dates. Changing the market repeats the lookup in that market.
 A missing recording or a market without data produces a message.
 
 ### Compare two songs (Oliver)
@@ -38,7 +38,7 @@ A missing recording or a market without data produces a message.
 
 **Main success scenario:**
 1. The fan enters a full title or keywords in each field and clicks "Compare".
-2. The system matches all the entered keywords in each title, ignoring case and word order. Once both recordings are identified, it loads their chart history for the selected market.
+2. A unique exact title is selected automatically. Otherwise the system looks for titles containing all the entered words, ignoring case and word order. Once both recordings are identified, it loads their chart history for the selected market.
 3. The system calculates each song's best rank, date of best rank, days charted, and average rank.
 4. The system decides which song performed better: the lower best rank wins; if tied, the song with more days charted wins; if still tied, the result is a tie.
 5. The system displays both songs' stats side by side, marks the better song for each metric, and shows an overall result.
@@ -67,8 +67,8 @@ Saving again replaces the previous pair. The file lives at
 
 ### View artist profile (Miyuki)
 
-The fan enters an artist name and clicks **View Profile**. If there are several matches, the fan
-selects one by name, listener count and Spotify URI and clicks **View Profile** again. The profile
+The fan enters an artist name and clicks **View Profile**. If there are several matches, selecting an
+artist by name and monthly listeners in the dropdown opens their profile. The profile
 shows monthly listeners and recorded-window statistics for each available chart, with all-time
 peak and total days alongside them. An artist with no chart rows still has a profile.
 
@@ -173,6 +173,6 @@ You need JDK 22 and Maven.
 ---
 ## Demo and verification
 
-Run `mvn clean verify` for the tests and the Entity and Use Case line-coverage check.
-The HTML coverage report is at `target/site/jacoco/index.html`.
+Run `mvn clean verify` for the tests, Checkstyle, and the JaCoCo report.
+Use `target/site/jacoco/index.html` to check Entity and Use Case coverage for the milestone.
 The [team rehearsal guide](docs/DEMO.md) includes the four live examples and speaker handoffs.

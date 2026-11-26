@@ -1,5 +1,6 @@
 package interface_adapter.compare_songs;
 
+import interface_adapter.compare_songs.CompareSongsState.RestoredPair;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
@@ -26,8 +27,21 @@ public final class CompareSongsViewModel {
     changes.firePropertyChange("state", null, newState);
   }
 
+  /** Updates the status without re-rendering the form or a previous comparison. */
+  public void setBookmarkMessage(String message) {
+    state =
+        new CompareSongsState(
+            message, state.firstChoices(), state.secondChoices(), state.comparison());
+    changes.firePropertyChange("bookmarkMessage", null, message);
+  }
+
+  /** Updates the form before the comparison use case presents the restored result. */
+  public void restorePair(RestoredPair pair) {
+    changes.firePropertyChange("restoredPair", null, pair);
+  }
+
   /** Registers a listener for comparison state changes. */
   public void addPropertyChangeListener(PropertyChangeListener listener) {
-    changes.addPropertyChangeListener("state", listener);
+    changes.addPropertyChangeListener(listener);
   }
 }

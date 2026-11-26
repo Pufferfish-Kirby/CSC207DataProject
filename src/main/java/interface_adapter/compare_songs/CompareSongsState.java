@@ -18,6 +18,9 @@ public record CompareSongsState(
     }
   }
 
+  /** The selected songs and displayed market to restore in the form. */
+  public record RestoredPair(SongOption first, SongOption second, String market) {}
+
   /** The headings, rank values, and formatted rows for a successful comparison. */
   public record Comparison(DisplaySong first, DisplaySong second, List<Metric> metrics) {}
 

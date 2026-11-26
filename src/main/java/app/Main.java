@@ -9,7 +9,6 @@ import data_access.SongInsightProxy;
 import interface_adapter.compare_songs.CompareSongsController;
 import interface_adapter.compare_songs.CompareSongsPresenter;
 import interface_adapter.compare_songs.CompareSongsViewModel;
-import interface_adapter.compare_songs.ComparisonBookmarkStore;
 import interface_adapter.explain_song.ExplainSongController;
 import interface_adapter.explain_song.ExplainSongPresenter;
 import interface_adapter.explain_song.ExplainSongViewModel;
@@ -28,6 +27,8 @@ import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 import use_case.compare_songs.CompareSongsDataAccessInterface;
 import use_case.compare_songs.CompareSongsInteractor;
+import use_case.compare_songs.ComparisonBookmarkDataAccessInterface;
+import use_case.compare_songs.ComparisonBookmarkInteractor;
 import use_case.explain_song.ExplainSongDataAccessInterface;
 import use_case.explain_song.ExplainSongInteractor;
 import use_case.song_history.SongHistoryDataAccessInterface;
@@ -86,12 +87,14 @@ public class Main {
   }
 
   static CompareSongsView createCompareSongsView(
-      CompareSongsDataAccessInterface dataAccess, ComparisonBookmarkStore store) {
+      CompareSongsDataAccessInterface dataAccess, ComparisonBookmarkDataAccessInterface store) {
     final CompareSongsViewModel viewModel = new CompareSongsViewModel();
     final CompareSongsPresenter presenter = new CompareSongsPresenter(viewModel);
     final CompareSongsInteractor interactor = new CompareSongsInteractor(dataAccess, presenter);
-    final CompareSongsController controller = new CompareSongsController(interactor);
-    return new CompareSongsView(controller, viewModel, store);
+    final ComparisonBookmarkInteractor bookmarks =
+        new ComparisonBookmarkInteractor(store, interactor, presenter);
+    final CompareSongsController controller = new CompareSongsController(interactor, bookmarks);
+    return new CompareSongsView(controller, viewModel);
   }
 
   static ExplainSongView createExplainSongView(ExplainSongDataAccessInterface dataAccess) {
@@ -117,7 +120,7 @@ public class Main {
     return new SongHistoryView(controller, viewModel);
   }
 
-  static ViewArtistProfileView createArtistProfileView(
+  static ViewArtistProfileView createViewArtistProfileView(
       ViewArtistProfileDataAccessInterface dataAccess) {
     final ViewArtistProfileViewModel viewModel = new ViewArtistProfileViewModel();
     final ViewArtistProfilePresenter presenter = new ViewArtistProfilePresenter(viewModel);
@@ -132,7 +135,7 @@ public class Main {
     final JTabbedPane tabs = new JTabbedPane();
     tabs.addTab("Song history", createSongHistoryView(dataAccess));
     tabs.addTab("Compare two songs", createCompareSongsView(dataAccess));
-    tabs.addTab("Artist profile", createArtistProfileView(artists));
+    tabs.addTab("View artist profile", createViewArtistProfileView(artists));
     tabs.addTab("Explain a song", createExplainSongView(dataAccess));
     return tabs;
   }
