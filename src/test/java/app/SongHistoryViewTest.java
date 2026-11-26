@@ -27,6 +27,8 @@ import view.SongHistoryView;
 
 class SongHistoryViewTest {
   private static final Song SONG = new Song("song", "Song", "Artist A", null);
+  private static final Song SHARED_A = new Song("shared-a", "Shared", "Artist A", null);
+  private static final Song SHARED_B = new Song("shared-b", "Shared", "Artist B", null);
   private static final int CANADA_RANK = 5;
   private static final int US_RANK = 40;
   private static final String START_MESSAGE = "Enter a song title to see its chart history.";
@@ -71,6 +73,41 @@ class SongHistoryViewTest {
         });
   }
 
+  @Test
+  void changingCountryKeepsTheSongPickedFromASharedTitle() throws Exception {
+    SwingUtilities.invokeAndWait(
+        () -> {
+          final SongHistoryView view = Main.createSongHistoryView(new TwoCountries());
+          final JTextField title = components(view, JTextField.class).findFirst().orElseThrow();
+          final JButton lookUp =
+              components(view, JButton.class)
+                  .filter(button -> "Look up".equals(button.getText()))
+                  .findFirst()
+                  .orElseThrow();
+          final JComboBox<?> matches =
+              components(view, JComboBox.class)
+                  .filter(
+                      box ->
+                          "Song title matches"
+                              .equals(box.getAccessibleContext().getAccessibleName()))
+                  .findFirst()
+                  .orElseThrow();
+          final JTextArea facts = components(view, JTextArea.class).findFirst().orElseThrow();
+
+          title.setText("Shared");
+          lookUp.doClick(0);
+          matches.setSelectedIndex(1);
+          lookUp.doClick(0);
+          assertTrue(facts.getText().startsWith("Shared — Artist B"));
+
+          countryBox(view).setSelectedItem(Country.US.displayName());
+          assertFalse(matches.isVisible());
+          assertTrue(facts.getParent().isVisible());
+          assertTrue(facts.getText().startsWith("Shared — Artist B"));
+          assertTrue(facts.getText().contains("Latest rank: #" + US_RANK + " on"));
+        });
+  }
+
   private static JComboBox<?> countryBox(Container view) {
     return components(view, JComboBox.class)
         .filter(box -> Country.CANADA.displayName().equals(box.getSelectedItem()))
@@ -93,6 +130,9 @@ class SongHistoryViewTest {
   private static final class TwoCountries implements SongHistoryDataAccessInterface {
     @Override
     public List<Song> findSongsByTitle(String title) {
+      if (SHARED_A.title().equalsIgnoreCase(title.strip())) {
+        return List.of(SHARED_A, SHARED_B);
+      }
       return SONG.title().equalsIgnoreCase(title.strip()) ? List.of(SONG) : List.of();
     }
 

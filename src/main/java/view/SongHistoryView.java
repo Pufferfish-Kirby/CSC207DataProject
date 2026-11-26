@@ -50,6 +50,9 @@ public final class SongHistoryView extends JPanel
   private final ChartPanel rankChart = new ChartPanel(null);
   private final JPanel results = new JPanel(new BorderLayout(GAP, GAP));
 
+  /** The song the fan picked from a shared title, kept so a country change looks it up again. */
+  private String pickedUri = "";
+
   /** Builds the view and subscribes it to the song history view model. */
   public SongHistoryView(SongHistoryController controller, SongHistoryViewModel viewModel) {
     super(new BorderLayout(GAP, GAP));
@@ -77,7 +80,12 @@ public final class SongHistoryView extends JPanel
     }
     final Country selection = Country.fromDisplayName((String) market.getSelectedItem());
     final SongOption option = (SongOption) choices.getSelectedItem();
-    controller.execute(title.getText(), selection.code(), option == null ? "" : option.uri());
+    if (option != null) {
+      pickedUri = option.uri();
+    } else if (event.getSource() != market) {
+      pickedUri = "";
+    }
+    controller.execute(title.getText(), selection.code(), pickedUri);
   }
 
   @Override
