@@ -72,6 +72,9 @@ public final class SongHistoryView extends JPanel
 
   @Override
   public void actionPerformed(ActionEvent event) {
+    if (event.getSource() == market && title.getText().isBlank()) {
+      return;
+    }
     final Country selection = Country.fromDisplayName((String) market.getSelectedItem());
     final SongOption option = (SongOption) choices.getSelectedItem();
     controller.execute(title.getText(), selection.code(), option == null ? "" : option.uri());
@@ -87,7 +90,7 @@ public final class SongHistoryView extends JPanel
     titleLabel.setLabelFor(title);
     title.addActionListener(this);
     final JLabel marketLabel = new JLabel("Country");
-    marketLabel.setLabelFor(market);
+    market.addActionListener(this);
     final JButton lookUp = new JButton("Look up");
     lookUp.addActionListener(this);
     choices.getAccessibleContext().setAccessibleName("Song title matches");
