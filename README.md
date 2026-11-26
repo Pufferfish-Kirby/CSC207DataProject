@@ -32,7 +32,7 @@
 
 **Main success scenario:**
 1. The fan enters a full title or keywords in each field and clicks "Compare".
-2. The system matches all the entered keywords in each title, ignoring case and word order. Once both recordings are identified, it loads their chart history for the selected market.
+2. A unique exact title is selected automatically. Otherwise the system looks for titles containing all the entered words, ignoring case and word order. Once both recordings are identified, it loads their chart history for the selected market.
 3. The system calculates each song's best rank, date of best rank, days charted, and average rank.
 4. The system decides which song performed better: the lower best rank wins; if tied, the song with more days charted wins; if still tied, the result is a tie.
 5. The system displays both songs' stats side by side, marks the better song for each metric, and shows an overall result.
