@@ -17,33 +17,15 @@
 ### As a music fan, I want to find two songs by full title or title keywords and compare their chart performance side by side, so I can see which performed better even when I only remember part of a title.
 ### As a music fan, I want to see an artist’s chart stats (best rank, total days charted) so that I can gauge how big they really are.
 ### As a music fan, I want a plain-language explanation of a song's chart run, and answers to my own questions about it, so that I understand how the song is really doing beyond the graphs. (James)
-(Add additional user stories as needed.)
 ---
 ## Use Cases
 ### Look up song history (Eva)
-**User story:** As a music fan, I want to look up a song's chart history so that I can see whether it's rising or fading.
 
-**Primary actor:** Music fan
-
-**Preconditions:** Chart data is loaded.
-
-**Trigger:** The fan enters a song title, picks a country, and clicks "Look up".
-
-**Main success scenario:**
-1. The fan enters a song title, picks a country (Canada by default) and clicks "Look up".
-2. The system finds the song and its daily chart history in that country.
-3. The system works out the latest rank, the all-time best rank and its date, and the all-time days on the chart.
-4. The system decides the trend: it compares the average rank of the last 7 recorded days with the 7 before. Better by more than 3 places is rising, worse by more than 3 is fading, otherwise steady.
-5. The system shows the facts, the trend, and a line chart of the daily rank. Days the song was off the chart show as a gap in the line.
-
-**Extensions:**
-- 1a. The title is empty → the system asks the fan to enter a song title.
-- 2a. No song matches → the system shows "Song not found: <title>".
-- 2b. Several songs share the title → the fan chooses the matching artist and release, then looks up again.
-- 2c. The song never charted in the chosen country → the system shows "No chart data for: <title>".
-- 4a. Fewer than 4 recorded days → the trend shows "Not enough recorded days to tell".
-
-**Classes:** `SongHistoryInteractor`, `SongHistoryController`, `SongHistoryPresenter`, `SongHistoryViewModel`, `SongHistoryView`, entities `Song`, `ChartEntry`, `ChartHistory` and `Trend`.
+The fan enters a full song title, chooses a market, and clicks **Look up**. For a shared title,
+the fan chooses a recording and clicks **Look up** again. The view shows the latest recorded
+rank and date, all-time peak and days charted, a trend over recorded days, and a daily rank
+plot with gaps for missing dates. Changing the market repeats the lookup in that market.
+A missing recording or a market without data produces a message.
 
 ### Compare two songs (Oliver)
 **User story:** As a music fan, I want to find two songs by full title or title keywords and compare their chart performance side by side, so I can see which performed better even when I only remember part of a title.
@@ -74,10 +56,22 @@ multiple dates, the table shows the earliest reported date.
 - 2c. Several recordings match → the fan chooses by title, artist and release date, then clicks "Compare" again. Exact titles appear first, followed by partial matches. Each field shows up to 50 choices; adding keywords narrows the list.
 - 2d. To choose one recording before entering the other, the fan types keywords and clicks "Find" beside that field. For example, typing `see you again` includes `See You Again (feat. Kali Uchis)` by Tyler, The Creator and Kali Uchis even when another recording is titled `See You Again`.
 
+**Save and reopen:** After a successful comparison, **Save pair** saves the two recording IDs,
+their canonical titles and the market on this computer. After restarting the app, **Load saved
+pair** restores the selection and recalculates the results from the current chart files.
+Saving again replaces the previous pair. The file lives at
+`~/.spotify-charts-explorer/comparison.properties`.
+
 **Classes:** `CompareSongsInteractor`, `CompareSongsController`, `CompareSongsPresenter`, `CompareSongsViewModel`, `CompareSongsView`, entities `Song` and `ChartEntry`.
 
 
 ### View artist profile (Miyuki)
+
+The fan enters an artist name and clicks **View Profile**. If there are several matches, selecting an
+artist by name and monthly listeners in the dropdown opens their profile. The profile
+shows monthly listeners and recorded-window statistics for each available chart, with all-time
+peak and total days alongside them. An artist with no chart rows still has a profile.
+
 ### Explain a song's chart run (James)
 **User story:** As a music fan, I want a plain-language explanation of a song's chart run, and answers to my own questions about it, so that I understand how the song is really doing beyond the graphs.
 
@@ -106,7 +100,6 @@ multiple dates, the table shows the earliest reported date.
 
 **Classes:** `ExplainSongInteractor`, `ExplainSongController`, `ExplainSongPresenter`, `ExplainSongViewModel`, `ExplainSongView`, entities `Song`, `ChartEntry` and `ChartHistory`.
 
-(Add additional use cases as needed.)
 ---
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case         |
@@ -127,9 +120,6 @@ All the chart entries of one song in one country, used to work out its best rank
 One of the four charts we keep: Canada, US, UK or Global.
 ---
 ## API Usage
-**API Name:**
-**Documentation:** [Link]
-**How it is used in the program:**
 ### API #1:
 ### - Name: Anthropic Java AI API (with maven integration)
 ### - Link: https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/java
@@ -143,15 +133,46 @@ One of the four charts we keep: Canada, US, UK or Global.
 ### - Link: https://performance-partners.apple.com/search-api
 ### - Looks up each song's genre (our chart data has no genres). Free, no key needed.
 ---
-## Design Diagrams 
-### UML Class Diagram
-### Sequence Diagrams
----
+## Design diagrams
+
+In the Compare use case the interactor depends on interfaces defined in the use-case layer.
+The CSV adapter and presenter implement those interfaces.
+
+```mermaid
+classDiagram
+  CompareSongsController --> CompareSongsInputBoundary
+  CompareSongsInputBoundary <|.. CompareSongsInteractor
+  CompareSongsInteractor --> CompareSongsDataAccessInterface
+  CompareSongsInteractor --> CompareSongsOutputBoundary
+  CompareSongsInteractor --> ChartHistory
+  CompareSongsDataAccessInterface <|.. CsvChartDataAccessObject
+  CompareSongsOutputBoundary <|.. CompareSongsPresenter
+  CompareSongsPresenter --> CompareSongsViewModel
+```
+
+```mermaid
+sequenceDiagram
+  participant View as Compare view
+  participant Controller
+  participant UseCase as Compare interactor
+  participant Data as Chart data
+  participant Presenter
+  View->>Controller: Find keywords or compare selected IDs
+  Controller->>UseCase: Submit inputs
+  UseCase->>Data: Look up recordings and market histories
+  Data-->>UseCase: Songs and chart histories
+  UseCase->>Presenter: Choices, comparison or failure
+  Presenter-->>View: ViewModel publishes new state
+```
+
 ## How to Run
 You need JDK 22 and Maven.
 
 1. Optional: set the `ANTHROPIC_API_KEY` environment variable to your Anthropic key. Without it the chart facts still show, and the explanation says it is unavailable.
 2. Run `mvn compile exec:java` from the project folder containing `data/`.
 ---
-## Notes
-[Any additional project information.]
+## Demo and verification
+
+Run `mvn clean verify` for the tests, Checkstyle, and the JaCoCo report.
+Use `target/site/jacoco/index.html` to check Entity and Use Case coverage for the milestone.
+The [team rehearsal guide](docs/DEMO.md) includes the four live examples and speaker handoffs.

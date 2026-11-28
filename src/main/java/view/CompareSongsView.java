@@ -1,8 +1,10 @@
 package view;
 
+import entity.Country;
 import interface_adapter.compare_songs.CompareSongsController;
 import interface_adapter.compare_songs.CompareSongsState;
 import interface_adapter.compare_songs.CompareSongsState.Comparison;
+import interface_adapter.compare_songs.CompareSongsState.RestoredPair;
 import interface_adapter.compare_songs.CompareSongsState.SongOption;
 import interface_adapter.compare_songs.CompareSongsViewModel;
 import java.awt.BorderLayout;
@@ -47,7 +49,8 @@ public final class CompareSongsView extends JPanel
   private final JTextField secondTitle = new JTextField(INPUT_COLUMNS);
   private final JComboBox<SongOption> firstChoices = new JComboBox<>();
   private final JComboBox<SongOption> secondChoices = new JComboBox<>();
-  private final JComboBox<Market> market = new JComboBox<>(Market.values());
+  private final JComboBox<String> market = new JComboBox<>();
+  private final JButton save = new JButton("Save pair");
   private final JLabel message = new JLabel();
   private final JPanel results = new JPanel(new BorderLayout(GAP, GAP));
   private final DefaultTableModel tableModel = new DefaultTableModel();
@@ -63,6 +66,9 @@ public final class CompareSongsView extends JPanel
     setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
     setPreferredSize(new Dimension(VIEW_WIDTH, VIEW_HEIGHT));
     message.putClientProperty("html.disable", true);
+    for (Country country : List.of(Country.CANADA, Country.GLOBAL, Country.US, Country.UK)) {
+      market.addItem(country.displayName());
+    }
     add(createForm(), BorderLayout.NORTH);
     add(createResults(), BorderLayout.CENTER);
 
@@ -72,18 +78,25 @@ public final class CompareSongsView extends JPanel
 
   @Override
   public void actionPerformed(ActionEvent event) {
-    final Market selection = (Market) market.getSelectedItem();
     controller.execute(
         firstTitle.getText(),
         secondTitle.getText(),
-        selection.code,
+        selectedMarket().code(),
         selectedUri(firstChoices),
         selectedUri(secondChoices));
   }
 
   @Override
   public void propertyChange(PropertyChangeEvent event) {
-    render(viewModel.getState());
+    if (event.getNewValue() instanceof RestoredPair pair) {
+      market.setSelectedItem(pair.market());
+      restoreSong(firstTitle, firstChoices, pair.first());
+      restoreSong(secondTitle, secondChoices, pair.second());
+    } else if (event.getNewValue() instanceof String status) {
+      message.setText(status);
+    } else {
+      render(viewModel.getState());
+    }
   }
 
   private JPanel createForm() {
@@ -100,6 +113,11 @@ public final class CompareSongsView extends JPanel
     actions.add(marketLabel);
     actions.add(market);
     actions.add(compare);
+    save.addActionListener(event -> savePair());
+    JButton load = new JButton("Load saved pair");
+    load.addActionListener(event -> controller.loadPair());
+    actions.add(save);
+    actions.add(load);
 
     final JPanel form = new JPanel(new BorderLayout(GAP, GAP));
     form.add(titles, BorderLayout.NORTH);
@@ -143,11 +161,31 @@ public final class CompareSongsView extends JPanel
   private void render(CompareSongsState state) {
     showChoices(firstChoices, state.firstChoices());
     showChoices(secondChoices, state.secondChoices());
+    save.setEnabled(state.comparison().isPresent());
     message.setText(state.message());
     state.comparison().ifPresentOrElse(this::showComparison, () -> results.setVisible(false));
   }
 
+  private void savePair() {
+    viewModel
+        .getState()
+        .comparison()
+        .ifPresent(result -> controller.savePair(result, selectedMarket().code()));
+  }
+
+  private Country selectedMarket() {
+    return Country.fromDisplayName((String) market.getSelectedItem());
+  }
+
+  private static void restoreSong(
+      JTextField field, JComboBox<SongOption> choices, SongOption song) {
+    field.setText(song.label());
+    showChoices(choices, List.of(song));
+    choices.setSelectedIndex(0);
+  }
+
   private void invalidateResult() {
+    save.setEnabled(false);
     results.setVisible(false);
     message.setText("Click Compare to update the comparison.");
   }
@@ -212,25 +250,5 @@ public final class CompareSongsView extends JPanel
   private static String selectedUri(JComboBox<SongOption> choices) {
     final SongOption option = (SongOption) choices.getSelectedItem();
     return option == null ? "" : option.uri();
-  }
-
-  private enum Market {
-    CANADA("Canada", "ca"),
-    GLOBAL("Global", "global"),
-    UNITED_STATES("United States", "us"),
-    UNITED_KINGDOM("United Kingdom", "gb");
-
-    private final String label;
-    private final String code;
-
-    Market(String label, String code) {
-      this.label = label;
-      this.code = code;
-    }
-
-    @Override
-    public String toString() {
-      return label;
-    }
   }
 }
