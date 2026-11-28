@@ -16,6 +16,7 @@ import use_case.compare_songs.CompareSongsOutputData.Winner;
 
 /** Formats comparison results and messages for the view model. */
 public final class CompareSongsPresenter implements CompareSongsOutputBoundary {
+  private static final int MAX_OPTIONS = 50;
   private final CompareSongsViewModel viewModel;
 
   /** Connects the presenter's output to the view model. */
@@ -56,12 +57,17 @@ public final class CompareSongsPresenter implements CompareSongsOutputBoundary {
 
   @Override
   public void prepareSelectionView(SongChoices choices) {
+    final boolean truncated =
+        choices.first().size() > MAX_OPTIONS || choices.second().size() > MAX_OPTIONS;
+    final String message =
+        truncated
+            ? "Showing the first "
+                + MAX_OPTIONS
+                + " matches per field. Add keywords to narrow the list."
+            : "Choose a recording by title and artist, then click Compare.";
     viewModel.setState(
         new CompareSongsState(
-            "Choose the matching song for each shared title, then click Compare.",
-            options(choices.first()),
-            options(choices.second()),
-            Optional.empty()));
+            message, options(choices.first()), options(choices.second()), Optional.empty()));
   }
 
   @Override
@@ -77,10 +83,7 @@ public final class CompareSongsPresenter implements CompareSongsOutputBoundary {
   }
 
   private static List<SongOption> options(List<Song> songs) {
-    if (songs.size() < 2) {
-      return List.of();
-    }
-    return songs.stream().map(CompareSongsPresenter::songOption).toList();
+    return songs.stream().limit(MAX_OPTIONS).map(CompareSongsPresenter::songOption).toList();
   }
 
   private static SongOption songOption(Song song) {

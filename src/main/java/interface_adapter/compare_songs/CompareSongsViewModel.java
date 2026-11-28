@@ -10,7 +10,10 @@ public final class CompareSongsViewModel {
   private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
   private CompareSongsState state =
       new CompareSongsState(
-          "Enter two song titles to compare.", List.of(), List.of(), Optional.empty());
+          "Enter titles or keywords. Use Find to choose a recording, or click Compare.",
+          List.of(),
+          List.of(),
+          Optional.empty());
 
   /** Gets the state currently available to render. */
   public CompareSongsState getState() {

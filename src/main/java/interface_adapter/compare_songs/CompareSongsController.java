@@ -12,6 +12,11 @@ public final class CompareSongsController {
     this.interactor = interactor;
   }
 
+  /** Finds recordings for the indicated field using the entered title or keywords. */
+  public void findSongs(String query, boolean firstField) {
+    interactor.findSongs(query, firstField);
+  }
+
   /** Starts a comparison for the two titles in the selected market. */
   public void execute(
       String firstTitle,

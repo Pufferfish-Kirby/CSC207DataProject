@@ -14,7 +14,7 @@
 ---
 ## User Stories
 ### As a music fan, I want to look up a song’s chart history so that I can see whether it’s rising or fading.
-### As a music fan, I want to compare two songs side by side so that I can settle which one performed better.
+### As a music fan, I want to find two songs by full title or title keywords and compare their chart performance side by side, so I can see which performed better even when I only remember part of a title.
 ### As a music fan, I want to see an artist’s chart stats (best rank, total days charted) so that I can gauge how big they really are.
 ### As a music fan, I want a plain-language explanation of a song's chart run, and answers to my own questions about it, so that I understand how the song is really doing beyond the graphs. (James)
 (Add additional user stories as needed.)
@@ -46,17 +46,17 @@
 **Classes:** `SongHistoryInteractor`, `SongHistoryController`, `SongHistoryPresenter`, `SongHistoryViewModel`, `SongHistoryView`, entities `Song`, `ChartEntry`, `ChartHistory` and `Trend`.
 
 ### Compare two songs (Oliver)
-**User story:** As a music fan, I want to compare two songs side by side so that I can settle which one performed better.
+**User story:** As a music fan, I want to find two songs by full title or title keywords and compare their chart performance side by side, so I can see which performed better even when I only remember part of a title.
 
 **Primary actor:** Music fan
 
 **Preconditions:** Chart data is loaded.
 
-**Trigger:** The fan enters two song titles and clicks "Compare".
+**Trigger:** The fan enters a full title or keywords in each field and clicks "Compare".
 
 **Main success scenario:**
-1. The fan enters two song titles and clicks "Compare".
-2. The system looks up both songs and their chart history.
+1. The fan enters a full title or keywords in each field and clicks "Compare".
+2. A unique exact title is selected automatically. Otherwise the system looks for titles containing all the entered words, ignoring case and word order. Once both recordings are identified, it loads their chart history for the selected market.
 3. The system calculates each song's best rank, date of best rank, days charted, and average rank.
 4. The system decides which song performed better: the lower best rank wins; if tied, the song with more days charted wins; if still tied, the result is a tie.
 5. The system displays both songs' stats side by side, marks the better song for each metric, and shows an overall result.
@@ -71,7 +71,8 @@ multiple dates, the table shows the earliest reported date.
 - 1b. Both titles refer to the same song → the system asks the fan to pick two different songs.
 - 2a. A song cannot be found → the system shows "Song not found: <title>".
 - 2b. A song has no chart data → the system shows "No chart data for: <title>".
-- 2c. Several songs share a title → the fan chooses the matching artist and release before comparing.
+- 2c. Several recordings match → the fan chooses by title, artist and release date, then clicks "Compare" again. Exact titles appear first, followed by partial matches. Each field shows up to 50 choices; adding keywords narrows the list.
+- 2d. To choose one recording before entering the other, the fan types keywords and clicks "Find" beside that field. For example, typing `see you again` includes `See You Again (feat. Kali Uchis)` by Tyler, The Creator and Kali Uchis even when another recording is titled `See You Again`.
 
 **Classes:** `CompareSongsInteractor`, `CompareSongsController`, `CompareSongsPresenter`, `CompareSongsViewModel`, `CompareSongsView`, entities `Song` and `ChartEntry`.
 

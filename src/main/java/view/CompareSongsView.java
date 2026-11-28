@@ -93,6 +93,7 @@ public final class CompareSongsView extends JPanel
 
     final JLabel marketLabel = new JLabel("Chart market");
     marketLabel.setLabelFor(market);
+    market.addItemListener(event -> invalidateResult());
     final JButton compare = new JButton("Compare");
     compare.addActionListener(this);
     final JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING, GAP, 0));
@@ -112,12 +113,17 @@ public final class CompareSongsView extends JPanel
     label.setLabelFor(field);
     field.addActionListener(this);
     choices.getAccessibleContext().setAccessibleName(name + " matches");
+    choices.addItemListener(event -> invalidateResult());
     choices.setVisible(false);
     clearChoicesOnEdit(field, choices);
 
     final JPanel input = new JPanel(new BorderLayout(0, GAP));
     input.add(label, BorderLayout.NORTH);
+    final JButton find = new JButton("Find");
+    find.getAccessibleContext().setAccessibleName("Find matches for " + name);
+    find.addActionListener(event -> controller.findSongs(field.getText(), field == firstTitle));
     input.add(field, BorderLayout.CENTER);
+    input.add(find, BorderLayout.LINE_END);
     input.add(choices, BorderLayout.SOUTH);
     return input;
   }
@@ -135,10 +141,15 @@ public final class CompareSongsView extends JPanel
   }
 
   private void render(CompareSongsState state) {
-    message.setText(state.message());
     showChoices(firstChoices, state.firstChoices());
     showChoices(secondChoices, state.secondChoices());
+    message.setText(state.message());
     state.comparison().ifPresentOrElse(this::showComparison, () -> results.setVisible(false));
+  }
+
+  private void invalidateResult() {
+    results.setVisible(false);
+    message.setText("Click Compare to update the comparison.");
   }
 
   private void showComparison(Comparison comparison) {
@@ -170,7 +181,7 @@ public final class CompareSongsView extends JPanel
     }
   }
 
-  private static void clearChoicesOnEdit(JTextField field, JComboBox<SongOption> choices) {
+  private void clearChoicesOnEdit(JTextField field, JComboBox<SongOption> choices) {
     field
         .getDocument()
         .addDocumentListener(
@@ -193,6 +204,7 @@ public final class CompareSongsView extends JPanel
               private void clearChoices() {
                 choices.setVisible(false);
                 choices.removeAllItems();
+                invalidateResult();
               }
             });
   }
