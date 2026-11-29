@@ -12,8 +12,6 @@ import use_case.view_artist_profile.ViewArtistProfileOutputData;
 
 /** Presenter: turns use case results into display-ready text. */
 public class ViewArtistProfilePresenter implements ViewArtistProfileOutputBoundary {
-  private static final int SHORT_ID_LENGTH = 6;
-
   private final ViewArtistProfileViewModel viewModel;
 
   /**
@@ -106,8 +104,11 @@ public class ViewArtistProfilePresenter implements ViewArtistProfileOutputBounda
           .append(String.format(Locale.ENGLISH, "%.1f", chart.averageRank()))
           .append("\n");
       text.append("  Peak rank since first chart entry: #").append(chart.peakRank()).append("\n");
-      text.append("  Total days on chart: ")
-          .append(String.format(Locale.ENGLISH, "%,d", chart.totalDaysOnChart()));
+      String total = String.format(Locale.ENGLISH, "%,d", chart.totalDaysOnChart());
+      if (chart.sinceChartBegan()) {
+        total += " (every day since the artist chart began)";
+      }
+      text.append("  Total days on chart: ").append(total);
       text.append("\n");
     }
     return text.toString();

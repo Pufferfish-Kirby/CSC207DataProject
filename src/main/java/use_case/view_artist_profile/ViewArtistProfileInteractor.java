@@ -1,16 +1,14 @@
 package use_case.view_artist_profile;
 
 import entity.Artist;
+import entity.ArtistChartRun;
 import entity.ArtistPerformance;
 import entity.Country;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 
 /** The View Artist Profile use case: works out an artist's stats on every chart they appear on. */
 public class ViewArtistProfileInteractor implements ViewArtistProfileInputBoundary {
@@ -120,31 +118,16 @@ public class ViewArtistProfileInteractor implements ViewArtistProfileInputBounda
   }
 
   private ChartStats computeStats(Country country, List<ArtistPerformance> rows) {
-    int best = Integer.MAX_VALUE;
-    LocalDate bestDate = null;
-    long sum = 0;
-    Set<LocalDate> dates = new HashSet<>();
-    ArtistPerformance latest = null;
-
-    for (ArtistPerformance row : rows) {
-      dates.add(row.date());
-      sum += row.rank();
-      if (row.rank() < best || (row.rank() == best && row.date().isBefore(bestDate))) {
-        best = row.rank();
-        bestDate = row.date();
-      }
-      if (latest == null || row.date().isAfter(latest.date())) {
-        latest = row;
-      }
-    }
-    double average = (double) sum / rows.size();
+    final ArtistChartRun run = new ArtistChartRun(rows);
+    final ArtistPerformance latest = run.latest();
     return new ChartStats(
         country.displayName(),
-        best,
-        bestDate,
-        dates.size(),
-        average,
+        run.bestRecordedRank(),
+        run.bestRecordedRankDate(),
+        run.recordedDays(),
+        run.averageRank(),
         latest.peakRank(),
-        latest.daysOnChart());
+        latest.daysOnChart(),
+        latest.daysOnChart() >= dataAccess.longestDaysOnChart());
   }
 }
