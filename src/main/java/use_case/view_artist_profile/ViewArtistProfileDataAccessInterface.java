@@ -35,8 +35,8 @@ public interface ViewArtistProfileDataAccessInterface {
   List<ArtistPerformance> getPerformances(String artistUri, Country country);
 
   /**
-   * Returns the largest days-on-chart value in the data, which is the number of days since
-   * the chart began.
+   * Returns the largest days-on-chart value in the data, which is the number of days since the
+   * chart began.
    *
    * @return the largest value, or 0 if there is no data
    */

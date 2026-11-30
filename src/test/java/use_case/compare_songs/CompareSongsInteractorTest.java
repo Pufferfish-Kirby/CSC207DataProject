@@ -123,6 +123,19 @@ class CompareSongsInteractorTest {
   }
 
   @Test
+  void chosenRecordingThatNoLongerExistsSaysSoInsteadOfNotFound() {
+    data.histories.put(FIRST.uri(), history(1, 30, 6));
+    data.histories.put(SECOND.uri(), history(2, 10, 12));
+
+    interactor.execute(new CompareSongsInputData("First", "Second", CANADA, "first", "gone"));
+
+    assertEquals(
+        "The chosen recording of Second is no longer in the chart data. Search for it again.",
+        output.error);
+    assertNull(output.result);
+  }
+
+  @Test
   void findReportsMissingInputAndUnknownKeywordsWithoutSelectingASong() {
     interactor.findSongs("   ", true);
     assertEquals("Enter a song title or keywords.", output.error);

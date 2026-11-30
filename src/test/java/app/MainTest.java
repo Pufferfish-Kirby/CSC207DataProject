@@ -224,6 +224,7 @@ class MainTest {
     public List<ArtistPerformance> getPerformances(String artistUri, Country country) {
       return List.of();
     }
+
     @Override
     public int longestDaysOnChart() {
       return 0;

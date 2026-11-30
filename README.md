@@ -17,15 +17,36 @@
 ### As a music fan, I want to find two songs by full title or title keywords and compare their chart performance side by side, so I can see which performed better even when I only remember part of a title.
 ### As a music fan, I want to see an artist’s chart stats (best rank, total days charted) so that I can gauge how big they really are.
 ### As a music fan, I want a plain-language explanation of a song's chart run, and answers to my own questions about it, so that I understand how the song is really doing beyond the graphs. (James)
+### As a music fan, I want to keep a list of favourite songs that is still there the next time I open the app, so that I can quickly check how they are doing on the charts. (James)
 ---
 ## Use Cases
 ### Look up song history (Eva)
 
-The fan enters a full song title, chooses a market, and clicks **Look up**. For a shared title,
-the fan chooses a recording and clicks **Look up** again. The view shows the latest recorded
-rank and date, all-time peak and days charted, a trend over recorded days, and a daily rank
-plot with gaps for missing dates. Changing the market repeats the lookup in that market.
-A missing recording or a market without data produces a message.
+**User story:** As a music fan, I want to look up a song's chart history so that I can see whether it's rising or fading.
+
+**Primary actor:** Music fan
+
+**Preconditions:** Chart data is loaded.
+
+**Trigger:** The fan enters a song title, picks a country, and clicks "Look up".
+
+**Main success scenario:**
+1. The fan enters a song title, picks a country (Canada by default) and clicks "Look up".
+2. The system finds the song and its daily chart history in that country.
+3. The system works out the latest rank, the all-time best rank and its date, and the all-time days on the chart.
+4. The system decides the trend: it compares the average rank of the last 7 recorded days with the 7 before. Better by more than 3 places is rising, worse by more than 3 is fading, otherwise steady.
+5. The system shows the facts, the trend, and a line chart of the daily rank. Days the song was off the chart show as a gap in the line.
+
+**Extensions:**
+- 1a. The title is empty → the system asks the fan to enter a song title.
+- 2a. No song matches → the system shows "Song not found: <title>".
+- 2b. Several songs share the title → the fan chooses the matching artist and release, then looks up again.
+- 2c. The song never charted in the chosen country → the system shows "No chart data for: <title>".
+- 4a. Fewer than 4 recorded days → the trend shows "Not enough recorded days to tell".
+- 5a. The fan changes the country → the system repeats the lookup for the same song in that country.
+
+**Classes:** `SongHistoryInteractor`, `SongHistoryController`, `SongHistoryPresenter`, `SongHistoryViewModel`, `SongHistoryView`, entities `Song`, `ChartEntry`, `ChartHistory` and `Trend`.
+
 
 ### Compare two songs (Oliver)
 **User story:** As a music fan, I want to find two songs by full title or title keywords and compare their chart performance side by side, so I can see which performed better even when I only remember part of a title.
@@ -118,6 +139,34 @@ Saving again replaces the previous pair. The file lives at
 
 **Classes:** `ExplainSongInteractor`, `ExplainSongController`, `ExplainSongPresenter`, `ExplainSongViewModel`, `ExplainSongView`, entities `Song`, `ChartEntry` and `ChartHistory`.
 
+### Keep favourite songs (James)
+**User story:** As a music fan, I want to keep a list of favourite songs that is still there the next time I open the app, so that I can quickly check how they are doing on the charts.
+
+**Primary actor:** Music fan
+
+**Preconditions:** Chart data is loaded.
+
+**Trigger:** The fan opens the app and goes to the **Favourites** tab.
+
+**Main success scenario:**
+1. When the app starts, the Favourites tab loads the saved favourites and shows each one with its latest recorded rank (and that date) and its all-time best rank in the selected market. The market defaults to Canada.
+2. The fan types a full title or keywords and clicks **Find**. The system lists matching songs as "title – artists (release year)", exact titles first, up to 50 choices.
+3. The fan picks one and clicks **Add favourite**. The system saves the list to the file straight away and shows the updated list, newest first.
+4. The fan selects a favourite and clicks **Remove**. The system saves the shorter list and shows it.
+5. Changing the market redraws the ranks for that market. The saved file does not change.
+
+**Extensions:**
+- 1a. A favourite has no chart data in the selected market → its row says "not charted in <market>" and it stays in the list.
+- 1b. The favourites file cannot be read (damaged or edited by hand) → "Couldn't read your favourites file (<path>). Fix or delete it to start over." The list is empty and Add and Remove are disabled, so the damaged file is never overwritten.
+- 2a. The search box is empty → "Enter a song title or keywords."
+- 2b. Nothing matches → "No songs match: <text>"
+- 3a. The song is already a favourite → "<title> is already in your favourites." Nothing is saved.
+- 3b/4a. Saving fails (disk full, no permission) → "Couldn't save favourites: <short reason>." The list on screen and the file on disk stay as they were before the click.
+
+**Saved file:** `~/.spotify-charts-explorer/favourites.json`, next to the comparison bookmark. It is plain JSON (the course notes' "Saving and loading your data" pattern), so you can open it and read it.
+
+**Classes:** `FavouritesInteractor`, `FavouritesController`, `FavouritesPresenter`, `FavouritesViewModel`, `FavouritesView`, `JsonFavouritesStore`, entities `FavouriteSongs`, `Song` and `ChartHistory`.
+
 ---
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case         |
@@ -142,6 +191,8 @@ One artist, identified by their Spotify link, with their name, current monthly l
 One artist's position on one chart on one day: the date, country, rank, and the peak rank and days on the chart reported on that date.
 ### ArtistChartRun
 All the performances of one artist on one chart, used to work out their best rank and its date, days charted, average rank and latest all-time totals.
+### FavouriteSongs
+The fan's favourite songs, newest first. The same song can never be in the list twice.
 
 ---
 ## API Usage

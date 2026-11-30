@@ -24,14 +24,19 @@ class MilestoneDemoTest {
   @TempDir Path temporary;
 
   @Test
-  void fourTabsAndChangedMarketShowTheCorrectHistory() throws Exception {
+  void allTabsAndChangedMarketShowTheCorrectHistory() throws Exception {
     var songs = new CsvChartDataAccessObject(SONGS);
     var artists = artistData();
     SwingUtilities.invokeAndWait(
         () -> {
           var tabs = Main.createTabs(songs, artists);
           assertEquals(
-              List.of("Song history", "Compare two songs", "View artist profile", "Explain a song"),
+              List.of(
+                  "Song history",
+                  "Compare two songs",
+                  "View artist profile",
+                  "Explain a song",
+                  "Favourites"),
               IntStream.range(0, tabs.getTabCount()).mapToObj(tabs::getTitleAt).toList());
           var history = (Container) tabs.getComponentAt(0);
           components(history, JTextField.class).findFirst().orElseThrow().setText("Choosin' Texas");
@@ -94,6 +99,7 @@ class MilestoneDemoTest {
         () -> {
           var view = Main.createCompareSongsView(songs, new FileComparisonBookmarkStore(file));
           var fields = components(view, JTextField.class).toList();
+          assertFalse(button(view, "Save pair").isEnabled());
           button(view, "Load saved pair").doClick(0);
           assertTrue(
               components(view, JLabel.class)

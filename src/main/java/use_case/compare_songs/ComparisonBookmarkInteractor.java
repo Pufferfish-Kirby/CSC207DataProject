@@ -7,6 +7,11 @@ import use_case.compare_songs.ComparisonBookmarkDataAccessInterface.SavedPair;
 
 /** Stores comparison inputs and delegates chart calculations to the comparison use case. */
 public final class ComparisonBookmarkInteractor implements ComparisonBookmarkInputBoundary {
+  // Fixed wording on purpose: an IOException's own message is often a full file path,
+  // which means nothing to a fan and exposes their home folder on screen.
+  private static final String SAVE_FAILED = "Could not save the comparison.";
+  private static final String LOAD_FAILED =
+      "Could not load the comparison. The saved file is damaged or cannot be read.";
   private final ComparisonBookmarkDataAccessInterface bookmarks;
   private final CompareSongsInputBoundary comparison;
   private final ComparisonBookmarkOutputBoundary presenter;
@@ -27,7 +32,7 @@ public final class ComparisonBookmarkInteractor implements ComparisonBookmarkInp
       bookmarks.save(pair);
       presenter.prepareBookmarkMessage("Comparison saved.");
     } catch (IOException error) {
-      presenter.prepareBookmarkMessage("Could not save the comparison: " + error.getMessage());
+      presenter.prepareBookmarkMessage(SAVE_FAILED);
     }
   }
 
@@ -37,7 +42,7 @@ public final class ComparisonBookmarkInteractor implements ComparisonBookmarkInp
     try {
       saved = bookmarks.load();
     } catch (IOException error) {
-      presenter.prepareBookmarkMessage("Could not load the comparison: " + error.getMessage());
+      presenter.prepareBookmarkMessage(LOAD_FAILED);
       return;
     }
     if (saved.isEmpty()) {

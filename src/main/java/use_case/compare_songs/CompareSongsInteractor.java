@@ -47,8 +47,11 @@ public final class CompareSongsInteractor implements CompareSongsInputBoundary {
     final List<Song> firstMatches = findMatches(firstTitle, input.firstSelection());
     final List<Song> secondMatches = findMatches(secondTitle, input.secondSelection());
     if (firstMatches.isEmpty() || secondMatches.isEmpty()) {
-      final String missingTitle = firstMatches.isEmpty() ? firstTitle : secondTitle;
-      presenter.prepareFailView("Song not found: " + missingTitle);
+      final boolean firstMissing = firstMatches.isEmpty();
+      presenter.prepareFailView(
+          notFoundMessage(
+              firstMissing ? firstTitle : secondTitle,
+              firstMissing ? input.firstSelection() : input.secondSelection()));
       return;
     }
     if (firstMatches.size() > 1 || secondMatches.size() > 1) {
@@ -78,6 +81,19 @@ public final class CompareSongsInteractor implements CompareSongsInputBoundary {
 
     presenter.prepareSuccessView(
         compare(stats(first, firstHistory.get()), stats(second, secondHistory.get())));
+  }
+
+  /**
+   * A chosen recording can only go missing when it came from a saved pair whose song has since left
+   * the data, so that case gets its own message instead of a plain "not found".
+   */
+  private static String notFoundMessage(String title, String selectedUri) {
+    if (selectedUri.isEmpty()) {
+      return "Song not found: " + title;
+    }
+    return "The chosen recording of "
+        + title
+        + " is no longer in the chart data. Search for it again.";
   }
 
   private List<Song> findMatches(String title, String selectedUri) {
