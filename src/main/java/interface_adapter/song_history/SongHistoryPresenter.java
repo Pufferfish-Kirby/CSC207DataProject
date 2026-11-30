@@ -12,6 +12,9 @@ import use_case.song_history.SongHistoryOutputData;
 
 /** Formats a song's chart history and messages for the view model. */
 public final class SongHistoryPresenter implements SongHistoryOutputBoundary {
+  /** The most matches listed, the same limit as the Compare and Favourites tabs. */
+  private static final int MAX_OPTIONS = 50;
+
   private final SongHistoryViewModel viewModel;
 
   /** Connects the presenter's output to the view model. */
@@ -42,12 +45,15 @@ public final class SongHistoryPresenter implements SongHistoryOutputBoundary {
   @Override
   public void prepareSelectionView(List<Song> matches) {
     final List<SongOption> options =
-        matches.stream().map(song -> new SongOption(song.uri(), optionLabel(song))).toList();
-    viewModel.setState(
-        new SongHistoryState(
-            "Several songs share that title. Choose one, then click Look up.",
-            options,
-            Optional.empty()));
+        matches.stream()
+            .limit(MAX_OPTIONS)
+            .map(song -> new SongOption(song.uri(), optionLabel(song)))
+            .toList();
+    final String message =
+        matches.size() > MAX_OPTIONS
+            ? "Showing the first " + MAX_OPTIONS + " matches. Add keywords to narrow the list."
+            : "Several songs match. Choose one, then click Look up.";
+    viewModel.setState(new SongHistoryState(message, options, Optional.empty()));
   }
 
   @Override

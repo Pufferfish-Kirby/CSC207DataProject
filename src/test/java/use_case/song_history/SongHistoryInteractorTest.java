@@ -21,6 +21,7 @@ class SongHistoryInteractorTest {
   private static final LocalDate START = LocalDate.of(2026, 10, 1);
   private static final LocalDate PEAK_DATE = LocalDate.of(2026, 9, 15);
   private static final Song SONG = new Song("song", "Song", "Artist A", null);
+  private static final Song SONG_TWO = new Song("song-two", "Song Two", "Artist D", null);
   private static final Song OTHER = new Song("other", "Shared", "Artist B", null);
   private static final Song ALTERNATE = new Song("alternate", "Shared", "Artist C", null);
 
@@ -106,6 +107,28 @@ class SongHistoryInteractorTest {
   }
 
   @Test
+  void partialTitleListsKeywordMatchesThenUsesThePick() {
+    data.histories.put(OTHER.uri(), history(3, 3));
+
+    lookUp("sha", "");
+    assertEquals(List.of(OTHER, ALTERNATE), output.choices);
+    assertNull(output.result);
+
+    lookUp("sha", "other");
+    assertEquals(OTHER, output.result.song());
+  }
+
+  @Test
+  void uniqueExactTitleSkipsTheListEvenWhenKeywordsMatchMore() {
+    data.histories.put(SONG.uri(), history(5, 5));
+
+    lookUp("Song", "");
+
+    assertNull(output.choices);
+    assertEquals(SONG, output.result.song());
+  }
+
+  @Test
   void staleSelectionFromAnotherTitleIsIgnored() {
     data.histories.put(SONG.uri(), history(5, 5));
 
@@ -139,11 +162,20 @@ class SongHistoryInteractorTest {
   private static final class InMemoryData implements SongHistoryDataAccessInterface {
     private final Map<String, List<Song>> matches =
         Map.of("song", List.of(SONG), "shared", List.of(OTHER, ALTERNATE));
+    private final List<Song> allSongs = List.of(SONG, SONG_TWO, OTHER, ALTERNATE);
     private final Map<String, ChartHistory> histories = new HashMap<>();
 
     @Override
     public List<Song> findSongsByTitle(String title) {
       return matches.getOrDefault(title.strip().toLowerCase(Locale.ROOT), List.of());
+    }
+
+    @Override
+    public List<Song> searchSongsByTitle(String query) {
+      final String wanted = query.strip().toLowerCase(Locale.ROOT);
+      return allSongs.stream()
+          .filter(song -> song.title().toLowerCase(Locale.ROOT).contains(wanted))
+          .toList();
     }
 
     @Override

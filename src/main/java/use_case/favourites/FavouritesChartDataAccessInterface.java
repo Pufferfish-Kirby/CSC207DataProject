@@ -8,7 +8,9 @@ import java.util.Optional;
 /** The song search and chart history the favourites use case needs. */
 public interface FavouritesChartDataAccessInterface {
   /**
-   * Finds exact titles and titles containing every whole keyword, with exact titles first.
+   * Finds exact titles and titles containing every whole keyword, with exact titles first. If no
+   * title has every keyword as a whole word, finds titles with a word starting with each keyword
+   * instead, so a half-typed word such as "espres" still finds "Espresso".
    *
    * @param query a full title or keywords
    * @return the matching songs

@@ -22,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import org.apache.commons.csv.CSVFormat;
@@ -102,13 +103,12 @@ public final class CsvChartDataAccessObject
       return exactMatches;
     }
     final Set<Song> exact = new HashSet<>(exactMatches);
-    final Set<Song> matches = new HashSet<>(exactMatches);
-    songsByTitle.forEach(
-        (title, songs) -> {
-          if (containsKeywords(title, keywords)) {
-            matches.addAll(songs);
-          }
-        });
+    Set<Song> matches = titlesMatching(keywords, CsvChartDataAccessObject::containsKeywords);
+    if (matches.isEmpty() && exact.isEmpty()) {
+      // Only when whole words find nothing, so a half-typed last word still finds the song.
+      matches = titlesMatching(keywords, CsvChartDataAccessObject::startsWithKeywords);
+    }
+    matches.addAll(exact);
     return matches.stream()
         .sorted(
             Comparator.comparing((Song song) -> !exact.contains(song))
@@ -119,8 +119,30 @@ public final class CsvChartDataAccessObject
         .toList();
   }
 
+  private Set<Song> titlesMatching(
+      List<String> keywords, BiPredicate<String, List<String>> titleMatches) {
+    final Set<Song> matches = new HashSet<>();
+    songsByTitle.forEach(
+        (title, songs) -> {
+          if (titleMatches.test(title, keywords)) {
+            matches.addAll(songs);
+          }
+        });
+    return matches;
+  }
+
   private static boolean containsKeywords(String title, List<String> keywords) {
     return keywords.stream().allMatch(title::contains) && titleWords(title).containsAll(keywords);
+  }
+
+  /** True when every keyword is the start of a word in the title, never the middle of one. */
+  private static boolean startsWithKeywords(String title, List<String> keywords) {
+    if (!keywords.stream().allMatch(title::contains)) {
+      return false;
+    }
+    final List<String> words = titleWords(title);
+    return keywords.stream()
+        .allMatch(keyword -> words.stream().anyMatch(w -> w.startsWith(keyword)));
   }
 
   private static List<String> titleWords(String title) {

@@ -58,9 +58,13 @@ public final class SongHistoryInteractor implements SongHistoryInputBoundary {
             chart.trend()));
   }
 
-  /** Keeps the fan's pick if it still matches the title; otherwise returns every match. */
+  /**
+   * Uses a title that names exactly one song directly; otherwise searches by keywords. Keeps the
+   * fan's pick if it is still among the matches; otherwise returns every match.
+   */
   private List<Song> findMatches(String title, String selectedUri) {
-    final List<Song> matches = dataAccess.findSongsByTitle(title);
+    final List<Song> exact = dataAccess.findSongsByTitle(title);
+    final List<Song> matches = exact.size() == 1 ? exact : dataAccess.searchSongsByTitle(title);
     final List<Song> selected =
         matches.stream().filter(song -> song.uri().equals(selectedUri)).toList();
     return selected.isEmpty() ? matches : selected;

@@ -137,6 +137,11 @@ class SongHistoryViewTest {
     }
 
     @Override
+    public List<Song> searchSongsByTitle(String query) {
+      return findSongsByTitle(query);
+    }
+
+    @Override
     public Optional<ChartHistory> findChartHistory(String songUri, String country) {
       final int rank = Country.US.code().equals(country) ? US_RANK : CANADA_RANK;
       final LocalDate date = LocalDate.of(2026, 11, 8);

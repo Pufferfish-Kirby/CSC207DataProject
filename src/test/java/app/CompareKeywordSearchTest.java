@@ -12,6 +12,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -63,12 +65,27 @@ class CompareKeywordSearchTest {
         List.of(TYLER), access.searchSongsByTitle("alternate").stream().map(Song::title).toList());
     assertEquals(
         List.of("A Minute"), access.searchSongsByTitle("a").stream().map(Song::title).toList());
-    assertTrue(access.searchSongsByTitle("flash").isEmpty());
     assertTrue(access.searchSongsByTitle("again missing").isEmpty());
     assertTrue(access.searchSongsByTitle("  ").isEmpty());
     assertEquals(
         List.of("exact"),
         access.findSongsByTitle("see you again").stream().map(Song::uri).toList());
+  }
+
+  @Test
+  void partialWordsMatchOnlyWhenWholeWordsFindNothing() {
+    assertEquals(
+        List.of("Flashing Lights", "Flashing Lights (Live)"),
+        access.searchSongsByTitle("flash").stream().map(Song::title).toList());
+    assertEquals(
+        Set.of("exact", "tyler"),
+        access.searchSongsByTitle("see you ag").stream()
+            .map(Song::uri)
+            .collect(Collectors.toSet()));
+    assertEquals(
+        List.of("A Minute"), access.searchSongsByTitle("a").stream().map(Song::title).toList());
+    assertTrue(access.searchSongsByTitle("ash").isEmpty());
+    assertTrue(access.searchSongsByTitle("flash missing").isEmpty());
   }
 
   @Test

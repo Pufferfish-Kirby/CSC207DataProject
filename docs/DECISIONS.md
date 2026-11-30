@@ -562,3 +562,32 @@ looking it up on its own.
 - The app must be started from the project folder to find `.env`. That is already true for the
   `data/` folder, so it is not a new limit.
 - The Kaggle key and the Anthropic key now share one file, so a leaked `.env` would leak both.
+
+## 24. Let a half-typed word find a song, and search by keywords in Song history
+
+**The situation.** The song search shared by the Compare and Favourites tabs only matched whole
+words: "espresso" found Espresso, but "espres" found nothing, so the search felt like it needed
+the exact title whenever the fan stopped typing mid-word. The Song history tab was stricter still:
+it only accepted the full, exact title.
+
+**The choice.** The shared search first looks for titles that contain every typed word as a whole
+word, as before. Only if that finds nothing does it try again, this time accepting a title word
+that *starts with* each typed word. A word in the middle of a title word never counts, so "ash"
+does not find "Flashing Lights". Song history now uses the same search as Compare: a title that
+names exactly one song goes straight to its chart, and anything else shows a list of up to 50
+matches to pick from.
+
+**Good side**
+- A half-typed title such as "golden hou" or "espres" now finds the song in all three tabs.
+- Short searches stay tidy: when whole words already find something ("blind", "a"), the results are
+  exactly what they were, so the extra matches only appear when the fan would otherwise get none.
+- All three song-search tabs now behave the same way, using one piece of search code.
+
+**Bad side**
+- It changes a rule Oliver chose and tested in the Compare tab ("flash" used to find nothing; it now
+  finds "Flashing Lights").
+- A fan who types a full word that happens to start a longer word ("blind") still won't see the
+  longer one ("Blinding Lights") if shorter whole-word matches exist; they need to type more
+  ("blinding").
+- Misspellings ("blinding lihgts") still find nothing. Catching those would need a different kind
+  of search.

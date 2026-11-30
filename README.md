@@ -28,11 +28,11 @@
 
 **Preconditions:** Chart data is loaded.
 
-**Trigger:** The fan enters a song title, picks a country, and clicks "Look up".
+**Trigger:** The fan enters a song title or keywords, picks a country, and clicks "Look up".
 
 **Main success scenario:**
-1. The fan enters a song title, picks a country (Canada by default) and clicks "Look up".
-2. The system finds the song and its daily chart history in that country.
+1. The fan enters a song title or keywords, picks a country (Canada by default) and clicks "Look up".
+2. A title that names exactly one song is used directly. Otherwise the system looks for titles containing all the entered words, ignoring case and word order; if none do, it looks for titles with words that start with the entered words, so a half-typed word such as `espres` still finds `Espresso`. Once the song is identified, the system finds its daily chart history in that country.
 3. The system works out the latest rank, the all-time best rank and its date, and the all-time days on the chart.
 4. The system decides the trend: it compares the average rank of the last 7 recorded days with the 7 before. Better by more than 3 places is rising, worse by more than 3 is fading, otherwise steady.
 5. The system shows the facts, the trend, and a line chart of the daily rank. Days the song was off the chart show as a gap in the line.
@@ -40,7 +40,7 @@
 **Extensions:**
 - 1a. The title is empty → the system asks the fan to enter a song title.
 - 2a. No song matches → the system shows "Song not found: <title>".
-- 2b. Several songs share the title → the fan chooses the matching artist and release, then looks up again.
+- 2b. Several songs match → the fan chooses the matching title, artist and release, then looks up again. Exact titles come first, then songs that charted, up to 50 choices; adding keywords narrows the list.
 - 2c. The song never charted in the chosen country → the system shows "No chart data for: <title>".
 - 4a. Fewer than 4 recorded days → the trend shows "Not enough recorded days to tell".
 - 5a. The fan changes the country → the system repeats the lookup for the same song in that country.
@@ -59,7 +59,7 @@
 
 **Main success scenario:**
 1. The fan enters a full title or keywords in each field and clicks "Compare".
-2. A unique exact title is selected automatically. Otherwise the system looks for titles containing all the entered words, ignoring case and word order. Once both recordings are identified, it loads their chart history for the selected market.
+2. A unique exact title is selected automatically. Otherwise the system looks for titles containing all the entered words, ignoring case and word order; if none do, it looks for titles with words that start with the entered words, so a half-typed word still works. Once both recordings are identified, it loads their chart history for the selected market.
 3. The system calculates each song's best rank, date of best rank, days charted, and average rank.
 4. The system decides which song performed better: the lower best rank wins; if tied, the song with more days charted wins; if still tied, the result is a tie.
 5. The system displays both songs' stats side by side, marks the better song for each metric, and shows an overall result.
@@ -150,7 +150,7 @@ Saving again replaces the previous pair. The file lives at
 
 **Main success scenario:**
 1. When the app starts, the Favourites tab loads the saved favourites and shows each one with its latest recorded rank (and that date) and its all-time best rank in the selected market. The market defaults to Canada.
-2. The fan types a full title or keywords and clicks **Find**. The system lists matching songs as "title – artists (release year)", exact titles first, up to 50 choices.
+2. The fan types a full title or keywords and clicks **Find**. The system lists matching songs as "title – artists (release year)", exact titles first, up to 50 choices. If no title contains all the words, words that start with them also count, so a half-typed word such as `espres` still finds `Espresso`.
 3. The fan picks one and clicks **Add favourite**. The system saves the list to the file straight away and shows the updated list, newest first.
 4. The fan selects a favourite and clicks **Remove**. The system saves the shorter list and shows it.
 5. Changing the market redraws the ranks for that market. The saved file does not change.
