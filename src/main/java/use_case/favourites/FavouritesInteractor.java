@@ -9,9 +9,10 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * Shows, searches, adds and removes the fan's favourite songs. Every change is saved straight away.
- * The favourites on screen change only after a save succeeds. If the saved file cannot be read, no
- * change is allowed, so the damaged file is never overwritten.
+ * Shows, searches, adds and removes the fan's favourite songs. Every action reads the saved list
+ * fresh and every change is saved straight away, so two open windows never undo each other's
+ * changes. The favourites on screen change only after a save succeeds. If the saved file cannot be
+ * read, no change is allowed, so the damaged file is never overwritten.
  */
 public final class FavouritesInteractor implements FavouritesInputBoundary {
   private static final int MAX_CHOICES = 50;
@@ -20,7 +21,6 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
   private final FavouritesDataAccessInterface store;
   private final FavouritesChartDataAccessInterface charts;
   private final FavouritesOutputBoundary presenter;
-  private FavouriteSongs favourites;
   private List<Song> choices = List.of();
 
   /**
@@ -41,12 +41,13 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
 
   @Override
   public void show(FavouritesInputData inputData) {
-    if (!loaded()) {
+    final FavouriteSongs saved = loadOrReport();
+    if (saved == null) {
       return;
     }
     final String message =
-        favourites.songs().isEmpty() ? "No favourites yet. Find a song to add one." : "";
-    presentSuccess(inputData.market(), message);
+        saved.songs().isEmpty() ? "No favourites yet. Find a song to add one." : "";
+    presentSuccess(saved, inputData.market(), message);
   }
 
   @Override
@@ -57,7 +58,8 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
       presenter.prepareSearchFailView("Enter a song title or keywords.");
       return;
     }
-    if (!loaded()) {
+    final FavouriteSongs saved = loadOrReport();
+    if (saved == null) {
       return;
     }
     final List<Song> results = charts.searchSongsByTitle(query);
@@ -67,12 +69,13 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
       return;
     }
     choices = List.copyOf(results.subList(0, Math.min(MAX_CHOICES, results.size())));
-    presentSuccess(inputData.market(), "Pick a song and click Add favourite.");
+    presentSuccess(saved, inputData.market(), "Pick a song and click Add favourite.");
   }
 
   @Override
   public void add(FavouritesInputData inputData) {
-    if (!loaded()) {
+    final FavouriteSongs saved = loadOrReport();
+    if (saved == null) {
       return;
     }
     final Optional<Song> chosen =
@@ -82,46 +85,44 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
       return;
     }
     final Song song = chosen.get();
-    final FavouriteSongs changed = new FavouriteSongs(favourites.songs());
-    if (!changed.add(song)) {
+    if (!saved.add(song)) {
       presenter.prepareFailView(song.title() + " is already in your favourites.");
       return;
     }
-    saveAndShow(changed, inputData.market(), sentence("Added " + song.title()));
+    saveAndShow(saved, inputData.market(), sentence("Added " + song.title()));
   }
 
   @Override
   public void remove(FavouritesInputData inputData) {
-    if (!loaded()) {
+    final FavouriteSongs saved = loadOrReport();
+    if (saved == null) {
       return;
     }
     final Optional<Song> existing =
-        favourites.songs().stream()
-            .filter(song -> song.uri().equals(inputData.songUri()))
-            .findFirst();
+        saved.songs().stream().filter(song -> song.uri().equals(inputData.songUri())).findFirst();
     if (existing.isEmpty()) {
       presenter.prepareFailView("That song is not in your favourites.");
       return;
     }
-    final FavouriteSongs changed = new FavouriteSongs(favourites.songs());
-    changed.remove(inputData.songUri());
-    saveAndShow(changed, inputData.market(), sentence("Removed " + existing.get().title()));
+    saved.remove(inputData.songUri());
+    saveAndShow(saved, inputData.market(), sentence("Removed " + existing.get().title()));
   }
 
-  /** Loads the saved favourites until one load succeeds, so a fixed file is picked up. */
-  private boolean loaded() {
-    if (favourites != null) {
-      return true;
-    }
+  /**
+   * Reads the saved list fresh for every action, so a change made in another window is kept and a
+   * file that has become unreadable is never overwritten.
+   *
+   * @return the saved favourites, or null after telling the presenter the file can't be read
+   */
+  private FavouriteSongs loadOrReport() {
     try {
-      favourites = store.load();
-      return true;
+      return store.load();
     } catch (IOException error) {
       presenter.prepareUnreadableView(
           "Couldn't read your favourites file ("
               + store.location()
               + "). Fix or delete it to start over.");
-      return false;
+      return null;
     }
   }
 
@@ -137,13 +138,11 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
       presenter.prepareFailView(sentence("Couldn't save favourites: " + error.getMessage()));
       return;
     }
-    favourites = changed;
-    presentSuccess(market, message);
+    presentSuccess(changed, market, message);
   }
 
-  private void presentSuccess(String market, String message) {
-    final List<FavouriteRow> rows =
-        favourites.songs().stream().map(song -> row(song, market)).toList();
+  private void presentSuccess(FavouriteSongs saved, String market, String message) {
+    final List<FavouriteRow> rows = saved.songs().stream().map(song -> row(song, market)).toList();
     presenter.prepareSuccessView(new FavouritesOutputData(market, rows, choices, message));
   }
 

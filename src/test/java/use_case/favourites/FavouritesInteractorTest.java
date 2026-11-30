@@ -48,6 +48,53 @@ class FavouritesInteractorTest {
   }
 
   @Test
+  void twoWindows_addInEach_keepsBothSongs() {
+    FavouritesInteractor other = new FavouritesInteractor(store, charts, new RecordingPresenter());
+    interactor.show(FavouritesInputData.forShow("ca"));
+    other.show(FavouritesInputData.forShow("ca"));
+    charts.results = List.of(GOLDEN, APT);
+    interactor.search(FavouritesInputData.forSearch("song", "ca"));
+    other.search(FavouritesInputData.forSearch("song", "ca"));
+
+    interactor.add(FavouritesInputData.forSong(GOLDEN.uri(), "ca"));
+    other.add(FavouritesInputData.forSong(APT.uri(), "ca"));
+
+    assertEquals(List.of(APT, GOLDEN), store.saved.songs());
+  }
+
+  @Test
+  void twoWindows_removeInOne_keepsSongAddedInTheOther() {
+    store.saved = new FavouriteSongs(List.of(GOLDEN));
+    FavouritesInteractor other = new FavouritesInteractor(store, charts, new RecordingPresenter());
+    interactor.show(FavouritesInputData.forShow("ca"));
+    other.show(FavouritesInputData.forShow("ca"));
+    charts.results = List.of(APT);
+    other.search(FavouritesInputData.forSearch("apt", "ca"));
+    other.add(FavouritesInputData.forSong(APT.uri(), "ca"));
+
+    interactor.remove(FavouritesInputData.forSong(GOLDEN.uri(), "ca"));
+
+    assertEquals(List.of(APT), store.saved.songs());
+    assertEquals(
+        List.of(APT), presenter.success.favourites().stream().map(FavouriteRow::song).toList());
+  }
+
+  @Test
+  void fileBecomesUnreadableAfterOpening_addDoesNotOverwriteIt() {
+    charts.results = List.of(GOLDEN);
+    interactor.show(FavouritesInputData.forShow("ca"));
+    interactor.search(FavouritesInputData.forSearch("golden", "ca"));
+    store.failLoad = true;
+
+    interactor.add(FavouritesInputData.forSong(GOLDEN.uri(), "ca"));
+
+    assertEquals(0, store.saveCount);
+    assertEquals(
+        "Couldn't read your favourites file (/tmp/fav.json). Fix or delete it to start over.",
+        presenter.unreadable);
+  }
+
+  @Test
   void show_rowsUseSelectedMarket() {
     store.saved = new FavouriteSongs(List.of(GOLDEN));
     charts.histories.put(

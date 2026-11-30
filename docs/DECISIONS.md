@@ -520,6 +520,8 @@ the feature as a real example of saving data between sessions.
 - No new library: `org.json` was already used for the iTunes genre lookup.
 - Saving writes a temporary file first and then swaps it in, so a failed save never leaves half
   a file behind.
+- Every add or remove reads the file again before changing it, so if the app is open twice, one
+  window doesn't wipe out a song the other just added.
 - Swapping the real file for an in-memory list in tests shows the Dependency Inversion idea: the
   use case does not care where favourites are stored.
 

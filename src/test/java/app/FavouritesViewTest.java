@@ -4,12 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import data_access.JsonFavouritesStore;
 import entity.ChartEntry;
 import entity.ChartHistory;
 import entity.FavouriteSongs;
 import entity.Song;
 import java.awt.Component;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +22,7 @@ import javax.swing.JList;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import use_case.favourites.FavouritesChartDataAccessInterface;
 import use_case.favourites.FavouritesDataAccessInterface;
 import view.FavouritesView;
@@ -110,6 +113,29 @@ class FavouritesViewTest {
           assertFalse(named(view, JButton.class, "removeButton").isEnabled());
         });
     assertEquals(0, store.saveCount);
+  }
+
+  @Test
+  void twoWindowsOnOneFile_eachAddIsKept(@TempDir Path folder) throws Exception {
+    Path file = folder.resolve("favourites.json");
+    SwingUtilities.invokeAndWait(
+        () -> {
+          FavouritesView first =
+              Main.createFavouritesView(new Charts(), new JsonFavouritesStore(file));
+          FavouritesView second =
+              Main.createFavouritesView(new Charts(), new JsonFavouritesStore(file));
+
+          findAndAdd(first, 0);
+          findAndAdd(second, 1);
+        });
+    assertEquals(List.of(GOLDEN_HS, GOLDEN), new JsonFavouritesStore(file).load().songs());
+  }
+
+  private static void findAndAdd(FavouritesView view, int choice) {
+    named(view, JTextField.class, "queryField").setText("golden");
+    named(view, JButton.class, "findButton").doClick(0);
+    named(view, JList.class, "choiceList").setSelectedIndex(choice);
+    named(view, JButton.class, "addButton").doClick(0);
   }
 
   private static <T extends Component> T named(FavouritesView view, Class<T> type, String name) {

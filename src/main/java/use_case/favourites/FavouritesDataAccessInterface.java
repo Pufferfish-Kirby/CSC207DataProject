@@ -6,9 +6,10 @@ import java.io.IOException;
 /** Keeps the fan's favourite songs between sessions. */
 public interface FavouritesDataAccessInterface {
   /**
-   * Reads the saved favourites.
+   * Reads the saved favourites as they are now, including changes saved by another window.
    *
-   * @return the favourites, or an empty list if nothing has been saved yet
+   * @return a new list on every call, which the caller may change; empty if nothing has been saved
+   *     yet
    * @throws IOException if the saved favourites exist but cannot be read
    */
   FavouriteSongs load() throws IOException;
