@@ -504,3 +504,30 @@ milestone goal of 100% line coverage in the Entity and Use Case packages.
 
 **Bad side**
 - The team needs to check the report when preparing a milestone submission.
+
+## 22. Save favourite songs as JSON
+
+**The choice.** The Favourites tab saves the fan's list in a JSON file (JSON is a plain-text way
+of writing lists and labelled values) at `~/.spotify-charts-explorer/favourites.json`, using the
+`org.json` library. This is the "Saving and loading your data" pattern from the course notes. Each
+favourite keeps its Spotify link, title, artists and release date. The use case only knows a
+storage interface, so the tests use a list kept in memory instead of a real file. A TA suggested
+the feature as a real example of saving data between sessions.
+
+**Good side**
+- It follows the course notes, so the saving and loading code is easy to explain.
+- Anyone can open the file and read it.
+- No new library: `org.json` was already used for the iTunes genre lookup.
+- Saving writes a temporary file first and then swaps it in, so a failed save never leaves half
+  a file behind.
+- Every add or remove reads the file again before changing it, so if the app is open twice, one
+  window doesn't wipe out a song the other just added.
+- Swapping the real file for an in-memory list in tests shows the Dependency Inversion idea: the
+  use case does not care where favourites are stored.
+
+**Bad side**
+- If the file is damaged or edited badly by hand, the fan can't add or remove favourites until
+  they fix or delete it. We chose this so the app never overwrites their list.
+- "Latest rank" only covers our 60 recorded days, so a song that left the chart earlier shows the
+  last day it charted.
+- Favourites live on one computer only. They are not shared between teammates or devices.

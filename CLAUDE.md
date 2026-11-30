@@ -173,8 +173,9 @@ Verified facts (checked 2026-11-16, 0 malformed rows):
    (for example `GenreDataAccessInterface`) in `data_access/`.
 5. **Spotify Web API: not used** (DECISIONS #17). Duplicate IDs are resolved from
    `songs.csv.all_uris`: map any uri to its `track_uri`.
-6. **commons-csv 1.14.1** for the dataset; **JUnit 5.10.2** for tests. The course also teaches OkHttp
-   and org.json; add them only if a feature actually calls a web API that returns JSON.
+6. **commons-csv 1.14.1** for the dataset; **JUnit 5.10.2** for tests. **org.json** (already in
+   `pom.xml`) is for web API responses and for saving app data (favourites, DECISIONS #22). The
+   course also teaches OkHttp; add it only if a feature actually calls a web API.
 
 ## Secrets and safety
 
@@ -200,6 +201,12 @@ pattern it missed earlier, it adds an entry here in the same session**, without 
 it may also fix the rule above that should have prevented it. Keep each entry short and plain:
 what went wrong, why, and the rule that prevents it next time. Newest first.
 
+- **2026-11-30: Committed on a red build.** While building favourites, one shell call ran
+  `mvn verify` and then `git commit` with no check in between, so a commit went in while
+  Oliver's `MilestoneDemoTest` failed (it expected exactly four tabs). A follow-up commit fixed
+  it. Rule: chain commits on the build's result (`mvn verify && git commit ...`), and when a
+  feature adds a tab or changes shared wiring, search the tests for the old value
+  (`grep -rn "Explain a song" src/test`) before running the suite.
 - **2026-11-23: Two branches each wrote their own entities.** Explain-song and compare-songs both
   created `Song`/`ChartEntry`/`ChartHistory`, with a same-named `bestRank()` meaning "all-time"
   in one and "in our 60 days" in the other, so merging needed a rewrite rather than a pick-a-side.
