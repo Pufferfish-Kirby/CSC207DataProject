@@ -302,8 +302,8 @@ logic never knows it's talking to an AI service. We plan to use a cheaper, faste
 - The service could be swapped out later by changing one class.
 
 **Bad side**
-- Each person who runs the AI feature needs their own secret key, stored in an environment variable
-  (`ANTHROPIC_API_KEY`). Never put it in the code or commit it.
+- Each person who runs the AI feature needs their own secret key (`ANTHROPIC_API_KEY`), stored in
+  the `.env` file or an environment variable (see #23). Never put it in the code or commit it.
 - Each request costs a small amount of money, and it needs an internet connection.
 - The answers vary from run to run, so they can't be tested for an exact result.
 - The program must handle "no key", "no internet" and "service error" politely, with a message on
@@ -531,3 +531,34 @@ the feature as a real example of saving data between sessions.
 - "Latest rank" only covers our 60 recorded days, so a song that left the chart earlier shows the
   last day it charted.
 - Favourites live on one computer only. They are not shared between teammates or devices.
+
+## 23. Read the AI key from the `.env` file too
+
+**The situation.** The app only looked for the Anthropic key in a Windows or Mac environment
+variable. Every teammate already keeps a `.env` file in the project folder (it holds the Kaggle
+key, and git ignores it), but Java does not read `.env` files on its own, so a key written there
+was ignored and the "Explain a song" tab said no key was set.
+
+**The choice.** A small new class, `EnvFileSettings`, finds the key. It checks the real environment
+variable first and, if that is missing or blank, reads the `.env` file in the project folder. It
+uses a small library, `dotenv-java`, to read the file, so quotes, comments and Windows line endings
+are handled for us. The file is only read when the environment variable is missing. A missing
+file, a broken line, or a file that can't be read at all (for example one a Windows editor saved
+as UTF-16) is skipped instead of stopping the app from opening. `Main`
+reads the key once and hands it to both the proxy and the Claude class, instead of each class
+looking it up on its own.
+
+**Good side**
+- Teammates add one line (`ANTHROPIC_API_KEY=sk-ant-...`) to a file they already have. No system
+  settings and no restarting programs.
+- The key still never goes into code or git, because `.env` stays git-ignored.
+- An environment variable still works and wins if both are set, so nothing breaks for anyone who
+  already set one.
+- Passing the key in (instead of each class reading the environment) makes the Claude class
+  easier to test: a test can hand it no key and check that it fails politely.
+
+**Bad side**
+- One more library to keep up to date.
+- The app must be started from the project folder to find `.env`. That is already true for the
+  `data/` folder, so it is not a new limit.
+- The Kaggle key and the Anthropic key now share one file, so a leaked `.env` would leak both.

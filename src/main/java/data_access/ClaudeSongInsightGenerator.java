@@ -51,7 +51,18 @@ public class ClaudeSongInsightGenerator implements SongInsightGenerator {
   private static final DateTimeFormatter DATE_FORMAT =
       DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
 
+  private final String apiKey;
   private AnthropicClient client;
+
+  /**
+   * Creates the generator. {@code Main} reads the key with {@link EnvFileSettings}, so it can come
+   * from a real environment variable or the {@code .env} file.
+   *
+   * @param apiKey the Anthropic API key, or null if none is set
+   */
+  public ClaudeSongInsightGenerator(String apiKey) {
+    this.apiKey = apiKey;
+  }
 
   /**
    * Sends the facts to Claude. The app calls this through {@link SongInsightProxy}, which checks
@@ -60,7 +71,7 @@ public class ClaudeSongInsightGenerator implements SongInsightGenerator {
    */
   @Override
   public String explain(SongFacts facts, String question) throws InsightUnavailableException {
-    if (!SongInsightProxy.hasKey(System.getenv(API_KEY_VARIABLE))) {
+    if (!SongInsightProxy.hasKey(apiKey)) {
       throw new InsightUnavailableException(SongInsightProxy.NO_KEY_MESSAGE);
     }
     MessageCreateParams params =
@@ -102,7 +113,8 @@ public class ClaudeSongInsightGenerator implements SongInsightGenerator {
 
   private synchronized AnthropicClient getClient() {
     if (client == null) {
-      client = AnthropicOkHttpClient.fromEnv();
+      // fromEnv() keeps the SDK's other settings; the key we were given takes priority.
+      client = AnthropicOkHttpClient.builder().fromEnv().apiKey(apiKey).build();
     }
     return client;
   }

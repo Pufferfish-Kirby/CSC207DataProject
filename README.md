@@ -244,7 +244,7 @@ sequenceDiagram
 ## How to Run
 You need JDK 22 and Maven.
 
-1. Optional: set the `ANTHROPIC_API_KEY` environment variable to your Anthropic key. Without it the chart facts still show, and the explanation says it is unavailable.
+1. Optional: add a line `ANTHROPIC_API_KEY=sk-ant-...` to the `.env` file in the project folder (the same git-ignored file that holds the Kaggle key), or set it as an environment variable, which wins if both are set. Without a key the chart facts still show, and the explanation says it is unavailable.
 2. Run `mvn compile exec:java` from the project folder containing `data/`.
 ---
 ## Demo and verification

@@ -2,6 +2,7 @@ package data_access;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.anthropic.errors.AnthropicInvalidDataException;
@@ -16,6 +17,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import use_case.explain_song.InsightUnavailableException;
 import use_case.explain_song.SongFacts;
 
 class ClaudeSongInsightGeneratorTest {
@@ -90,6 +92,17 @@ class ClaudeSongInsightGeneratorTest {
     String p = ClaudeSongInsightGenerator.buildUserPrompt(facts("Pop", true, null, 0, false), "");
     assertFalse(p.contains("Current streak"));
     assertFalse(p.contains("Re-entered"));
+  }
+
+  @Test
+  void missingOrBlankKey_failsWithoutCallingTheApi() {
+    for (String key : new String[] {null, "", "   "}) {
+      InsightUnavailableException error =
+          assertThrows(
+              InsightUnavailableException.class,
+              () -> new ClaudeSongInsightGenerator(key).explain(facts("Pop", true, 1), ""));
+      assertEquals(SongInsightProxy.NO_KEY_MESSAGE, error.getMessage());
+    }
   }
 
   @Test
