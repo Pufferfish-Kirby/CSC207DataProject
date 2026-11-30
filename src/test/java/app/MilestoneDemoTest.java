@@ -94,6 +94,7 @@ class MilestoneDemoTest {
         () -> {
           var view = Main.createCompareSongsView(songs, new FileComparisonBookmarkStore(file));
           var fields = components(view, JTextField.class).toList();
+          assertFalse(button(view, "Save pair").isEnabled());
           button(view, "Load saved pair").doClick(0);
           assertTrue(
               components(view, JLabel.class)
