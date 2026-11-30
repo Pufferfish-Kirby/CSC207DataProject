@@ -515,7 +515,9 @@ was ignored and the "Explain a song" tab said no key was set.
 **The choice.** A small new class, `EnvFileSettings`, finds the key. It checks the real environment
 variable first and, if that is missing or blank, reads the `.env` file in the project folder. It
 uses a small library, `dotenv-java`, to read the file, so quotes, comments and Windows line endings
-are handled for us. A missing file or a broken line is skipped instead of crashing the app. `Main`
+are handled for us. The file is only read when the environment variable is missing. A missing
+file, a broken line, or a file that can't be read at all (for example one a Windows editor saved
+as UTF-16) is skipped instead of stopping the app from opening. `Main`
 reads the key once and hands it to both the proxy and the Claude class, instead of each class
 looking it up on its own.
 

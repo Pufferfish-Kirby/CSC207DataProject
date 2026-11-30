@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -64,5 +65,28 @@ class EnvFileSettingsTest {
   void malformedLineIsSkippedAndTheRestIsStillRead() throws IOException {
     writeEnvFile("this line has no equals sign\nANTHROPIC_API_KEY=sk-ant-ok\n");
     assertEquals("sk-ant-ok", new EnvFileSettings(folder, NO_ENVIRONMENT).get(KEY));
+  }
+
+  /** Some Windows editors save UTF-16 with a byte order mark, which is not valid UTF-8. */
+  private void writeUtf16EnvFile() throws IOException {
+    final byte[] bom = {(byte) 0xFF, (byte) 0xFE};
+    final byte[] text = "ANTHROPIC_API_KEY=sk-ant-utf16\n".getBytes(StandardCharsets.UTF_16LE);
+    final byte[] bytes = new byte[bom.length + text.length];
+    System.arraycopy(bom, 0, bytes, 0, bom.length);
+    System.arraycopy(text, 0, bytes, bom.length, text.length);
+    Files.write(folder.resolve(".env"), bytes);
+  }
+
+  @Test
+  void unreadableFile_environmentKeyStillWins() throws IOException {
+    writeUtf16EnvFile();
+    final Map<String, String> environment = Map.of(KEY, "sk-ant-from-environment");
+    assertEquals("sk-ant-from-environment", new EnvFileSettings(folder, environment::get).get(KEY));
+  }
+
+  @Test
+  void unreadableFile_noEnvironmentKey_givesNullInsteadOfAnError() throws IOException {
+    writeUtf16EnvFile();
+    assertNull(new EnvFileSettings(folder, NO_ENVIRONMENT).get(KEY));
   }
 }
