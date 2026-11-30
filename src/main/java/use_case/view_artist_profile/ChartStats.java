@@ -12,6 +12,7 @@ import java.time.LocalDate;
  * @param averageRank average rank over those days
  * @param peakRank best rank since the artist's first entry on this chart
  * @param totalDaysOnChart total days on this chart since the first entry
+ * @param sinceChartBegan true when the total equals every day since the chart began
  */
 public record ChartStats(
     String chartName,
@@ -20,4 +21,5 @@ public record ChartStats(
     int daysCharted,
     double averageRank,
     int peakRank,
-    int totalDaysOnChart) {}
+    int totalDaysOnChart,
+    boolean sinceChartBegan) {}

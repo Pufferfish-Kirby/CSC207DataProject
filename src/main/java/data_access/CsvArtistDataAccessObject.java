@@ -25,6 +25,7 @@ public class CsvArtistDataAccessObject implements ViewArtistProfileDataAccessInt
   private final List<Artist> artists = new ArrayList<>();
   private final Map<String, Artist> artistsByUri = new HashMap<>();
   private final Map<String, List<ArtistPerformance>> entriesByArtistAndCountry = new HashMap<>();
+  private int longestDaysOnChart;
 
   /**
    * Loads both files.
@@ -58,6 +59,11 @@ public class CsvArtistDataAccessObject implements ViewArtistProfileDataAccessInt
   @Override
   public List<ArtistPerformance> getPerformances(String artistUri, Country country) {
     return entriesByArtistAndCountry.getOrDefault(key(artistUri, country), List.of());
+  }
+
+  @Override
+  public int longestDaysOnChart() {
+    return longestDaysOnChart;
   }
 
   private void loadArtists(Path file) throws IOException {
@@ -97,6 +103,7 @@ public class CsvArtistDataAccessObject implements ViewArtistProfileDataAccessInt
                 peakRank == null ? rank : peakRank,
                 parseDate(record.get("peak_date")),
                 daysOnChart == null ? 0 : daysOnChart);
+        longestDaysOnChart = Math.max(longestDaysOnChart, entry.daysOnChart());
         entriesByArtistAndCountry
             .computeIfAbsent(key(uri, country), k -> new ArrayList<>())
             .add(entry);

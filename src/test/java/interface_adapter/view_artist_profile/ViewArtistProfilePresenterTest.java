@@ -28,7 +28,7 @@ class ViewArtistProfilePresenterTest {
   }
 
   private static ChartStats stats(String chart) {
-    return new ChartStats(chart, 1, DAY, 3, 5.0 / 3, 1, 1802);
+    return new ChartStats(chart, 1, DAY, 3, 5.0 / 3, 1, 1802, false);
   }
 
   @Test
@@ -108,5 +108,20 @@ class ViewArtistProfilePresenterTest {
     presenter.prepareSuccessView(new ViewArtistProfileOutputData("A", null, null, List.of()));
     presenter.prepareSelectionView(List.of());
     assertEquals(3, notifications.get());
+  }
+
+  @Test
+  void success_totalDaysAtTheCapIsLabelled() {
+    presenter.prepareSuccessView(
+        new ViewArtistProfileOutputData(
+            "Taylor Swift",
+            1L,
+            1,
+            List.of(new ChartStats("Global", 1, DAY, 3, 1.0, 1, 1845, true))));
+    assertTrue(
+        viewModel
+            .getState()
+            .getProfileText()
+            .contains("Total days on chart: 1,845 (every day since the artist chart began)"));
   }
 }

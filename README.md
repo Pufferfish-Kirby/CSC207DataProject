@@ -66,11 +66,29 @@ Saving again replaces the previous pair. The file lives at
 
 
 ### View artist profile (Miyuki)
+**User story:** As a music fan, I want to see an artist's chart stats (best rank, total days charted) so that I can gauge how big they really are.
 
-The fan enters an artist name and clicks **View Profile**. If there are several matches, selecting an
-artist by name and monthly listeners in the dropdown opens their profile. The profile
-shows monthly listeners and recorded-window statistics for each available chart, with all-time
-peak and total days alongside them. An artist with no chart rows still has a profile.
+**Primary actor:** Music fan
+
+**Preconditions:** Chart and artist data are loaded.
+
+**Trigger:** The fan enters an artist name and clicks "View Profile".
+
+**Main success scenario:**
+1. The fan enters an artist name and clicks "View Profile".
+2. The system finds the artists whose name contains the typed text.
+3. The system finds the artist's rows in the daily artist chart for each of the four charts (Global, Canada, United Kingdom, United States).
+4. For each chart where the artist appears, the system works out the best rank in the chart window and its date (the earliest date if reached more than once), days charted in the window, average rank, and peak rank and total days on the chart since their first chart entry.
+5. The system orders the charts with Global first, then Canada, United Kingdom and United States.
+6. The system displays the artist's current monthly listeners and listener ranking, followed by the stats for each chart where they charted. Charts where the artist did not appear are not shown. A total that equals every day since the chart began is labelled as such.
+
+**Extensions:**
+- 1a. The artist name is empty → the system shows "Please enter an artist name." under the search row.
+- 2a. No artist matches → the system shows "Artist not found: <name>" in the same place.
+- 2b. More than one artist matches the typed name → the system shows a dropdown listing every artist whose name contains the typed text. Artists with exactly that name come first (the ones on more charts first), then the others from most to fewest monthly listeners, up to 50. The fan picks one, and that artist's profile is shown.
+- 3a. The artist charted on none of the four charts → the system says they did not chart in this period and still shows their monthly listeners and listener ranking.
+
+**Classes:** `ViewArtistProfileInteractor`, `ViewArtistProfileController`, `ViewArtistProfilePresenter`, `ViewArtistProfileViewModel`, `ViewArtistProfileView`, `CsvArtistDataAccessObject`, entities `Artist`, `ArtistPerformance` and `ArtistChartRun`.
 
 ### Explain a song's chart run (James)
 **User story:** As a music fan, I want a plain-language explanation of a song's chart run, and answers to my own questions about it, so that I understand how the song is really doing beyond the graphs.
@@ -118,6 +136,13 @@ One song's position on one day's chart: the date, rank and number of streams.
 All the chart entries of one song in one country, used to work out its best rank, days on the chart and recent trend.
 ### Country
 One of the four charts we keep: Canada, US, UK or Global.
+### Artist
+One artist, identified by their Spotify link, with their name, current monthly listeners and listener rank (the listener numbers can be missing for artists not in the listener ranking).
+### ArtistPerformance
+One artist's position on one chart on one day: the date, country, rank, and the peak rank and days on the chart reported on that date.
+### ArtistChartRun
+All the performances of one artist on one chart, used to work out their best rank and its date, days charted, average rank and latest all-time totals.
+
 ---
 ## API Usage
 ### API #1:

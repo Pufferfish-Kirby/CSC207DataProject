@@ -1,6 +1,7 @@
 package use_case.view_artist_profile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -80,6 +81,17 @@ class ViewArtistProfileTest {
   }
 
   @Test
+  void totalDays_isFlaggedOnlyWhereTheArtistWasOnSinceTheChartBegan() {
+    interactor.execute(new ViewArtistProfileInputData("", DRAKE));
+    List<ChartStats> drake = presenter.success.chartStats();
+    assertTrue(drake.get(0).sinceChartBegan()); // Global: 102, the same as the longest run
+    assertFalse(drake.get(1).sinceChartBegan()); // Canada: 50, less than the longest run
+
+    typeName("Newbie");
+    assertFalse(presenter.success.chartStats().get(0).sinceChartBegan()); // Canada: 7
+  }
+
+  @Test
   void artistThatNeverCharted_hasNoChartStats() {
     typeName("Nobody");
     assertTrue(presenter.success.chartStats().isEmpty());
@@ -148,6 +160,43 @@ class ViewArtistProfileTest {
   }
 
   @Test
+  void exactNamesComeFirst_thenOtherNamesFromMostListenersToFewest() {
+    dataAccess.artists.add(new Artist("spotify:artist:bell", "Drake Bell", 5_000_000L, 40));
+    dataAccess.artists.add(
+        new Artist("spotify:artist:drakeo", "Drakeo the Ruler", 1_000_000L, 90));
+    dataAccess.artists.add(new Artist("spotify:artist:ghost", "Drakes Ghost", null, null));
+    typeName("Drake");
+    assertEquals(
+        List.of(
+            DRAKE,
+            DRAKE_OTHER,
+            "spotify:artist:bell",
+            "spotify:artist:drakeo",
+            "spotify:artist:ghost"),
+        uris(presenter.choices));
+  }
+
+  @Test
+  void firstOrLastNameSearch_listsEveryArtistWhoseNameContainsIt() {
+    dataAccess.artists.add(
+        new Artist("spotify:artist:hawkins", "Taylor Hawkins", 3_000_000L, 50));
+    dataAccess.artists.add(new Artist("spotify:artist:zach", "Zach Taylor", null, null));
+    dataAccess.artists.add(new Artist("spotify:artist:swift", "Taylor Swift", 100_000_000L, 2));
+    typeName("taylor");
+    assertEquals(
+        List.of("spotify:artist:swift", "spotify:artist:hawkins", "spotify:artist:zach"),
+        uris(presenter.choices));
+  }
+
+  private static List<String> uris(List<ArtistChoice> choices) {
+    List<String> uris = new ArrayList<>();
+    for (ArtistChoice choice : choices) {
+      uris.add(choice.artist().uri());
+    }
+    return uris;
+  }
+
+  @Test
   void tiedBestRank_reportsTheEarliestDateEvenWhenRowsAreOutOfOrder() {
     dataAccess.artists.add(new Artist("spotify:artist:tie", "Tie", 10L, 3));
     dataAccess.add("spotify:artist:tie", Country.US, "2026-10-05", 5, 5, 20);
@@ -193,6 +242,11 @@ class ViewArtistProfileTest {
         }
       }
       return result;
+    }
+
+    @Override
+    public int longestDaysOnChart() {
+      return rows.stream().mapToInt(ArtistPerformance::daysOnChart).max().orElse(0);
     }
   }
 
