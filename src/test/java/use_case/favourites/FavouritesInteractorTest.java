@@ -134,6 +134,23 @@ class FavouritesInteractorTest {
   }
 
   @Test
+  void messages_titleOrReasonEndingInPeriod_haveOnePeriod() {
+    charts.results = List.of(APT);
+    interactor.search(FavouritesInputData.forSearch("apt", "ca"));
+
+    interactor.add(FavouritesInputData.forSong(APT.uri(), "ca"));
+    assertEquals("Added APT.", presenter.success.message());
+
+    interactor.remove(FavouritesInputData.forSong(APT.uri(), "ca"));
+    assertEquals("Removed APT.", presenter.success.message());
+
+    store.failSave = true;
+    store.saveError = "Access is denied.";
+    interactor.add(FavouritesInputData.forSong(APT.uri(), "ca"));
+    assertEquals("Couldn't save favourites: Access is denied.", presenter.fail);
+  }
+
+  @Test
   void remove_savesAndShows() {
     store.saved = new FavouriteSongs(List.of(GOLDEN, APT));
 
@@ -142,6 +159,29 @@ class FavouritesInteractorTest {
     assertEquals("Removed Golden.", presenter.success.message());
     assertEquals(List.of(APT), store.saved.songs());
     assertEquals(1, store.saveCount);
+  }
+
+  @Test
+  void remove_notAFavourite_reportsItAndSavesNothing() {
+    store.saved = new FavouriteSongs(List.of(APT));
+
+    interactor.remove(FavouritesInputData.forSong(GOLDEN.uri(), "ca"));
+
+    assertEquals("That song is not in your favourites.", presenter.fail);
+    assertEquals(0, store.saveCount);
+  }
+
+  @Test
+  void search_unreadableFile_showsUnreadableNotChoices() {
+    store.failLoad = true;
+    charts.results = List.of(GOLDEN);
+
+    interactor.search(FavouritesInputData.forSearch("golden", "ca"));
+
+    assertEquals(
+        "Couldn't read your favourites file (/tmp/fav.json). Fix or delete it to start over.",
+        presenter.unreadable);
+    assertNull(presenter.success);
   }
 
   @Test
@@ -188,6 +228,7 @@ class FavouritesInteractorTest {
     private FavouriteSongs saved = new FavouriteSongs();
     private boolean failLoad;
     private boolean failSave;
+    private String saveError = "disk full";
     private int saveCount;
     private int loadCount;
 
@@ -203,7 +244,7 @@ class FavouritesInteractorTest {
     @Override
     public void save(FavouriteSongs favourites) throws IOException {
       if (failSave) {
-        throw new IOException("disk full");
+        throw new IOException(saveError);
       }
       saved = new FavouriteSongs(favourites.songs());
       saveCount++;

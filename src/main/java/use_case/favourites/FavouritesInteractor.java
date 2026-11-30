@@ -15,6 +15,7 @@ import java.util.OptionalInt;
  */
 public final class FavouritesInteractor implements FavouritesInputBoundary {
   private static final int MAX_CHOICES = 50;
+  private static final String PERIOD = ".";
 
   private final FavouritesDataAccessInterface store;
   private final FavouritesChartDataAccessInterface charts;
@@ -85,7 +86,7 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
       presenter.prepareFailView(song.title() + " is already in your favourites.");
       return;
     }
-    saveAndShow(changed, inputData.market(), "Added " + song.title() + ".");
+    saveAndShow(changed, inputData.market(), sentence("Added " + song.title()));
   }
 
   @Override
@@ -103,7 +104,7 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
     }
     final FavouriteSongs changed = new FavouriteSongs(favourites.songs());
     changed.remove(inputData.songUri());
-    saveAndShow(changed, inputData.market(), "Removed " + existing.get().title() + ".");
+    saveAndShow(changed, inputData.market(), sentence("Removed " + existing.get().title()));
   }
 
   private boolean loaded() {
@@ -124,11 +125,16 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
     return true;
   }
 
+  /** Ends the text with one full stop, even when a title or reason already ends with one. */
+  private static String sentence(String text) {
+    return text.endsWith(PERIOD) ? text : text + PERIOD;
+  }
+
   private void saveAndShow(FavouriteSongs changed, String market, String message) {
     try {
       store.save(changed);
     } catch (IOException error) {
-      presenter.prepareFailView("Couldn't save favourites: " + error.getMessage() + ".");
+      presenter.prepareFailView(sentence("Couldn't save favourites: " + error.getMessage()));
       return;
     }
     favourites = changed;
