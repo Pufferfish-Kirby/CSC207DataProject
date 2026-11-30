@@ -162,8 +162,7 @@ class ViewArtistProfileTest {
   @Test
   void exactNamesComeFirst_thenOtherNamesFromMostListenersToFewest() {
     dataAccess.artists.add(new Artist("spotify:artist:bell", "Drake Bell", 5_000_000L, 40));
-    dataAccess.artists.add(
-        new Artist("spotify:artist:drakeo", "Drakeo the Ruler", 1_000_000L, 90));
+    dataAccess.artists.add(new Artist("spotify:artist:drakeo", "Drakeo the Ruler", 1_000_000L, 90));
     dataAccess.artists.add(new Artist("spotify:artist:ghost", "Drakes Ghost", null, null));
     typeName("Drake");
     assertEquals(
@@ -178,8 +177,7 @@ class ViewArtistProfileTest {
 
   @Test
   void firstOrLastNameSearch_listsEveryArtistWhoseNameContainsIt() {
-    dataAccess.artists.add(
-        new Artist("spotify:artist:hawkins", "Taylor Hawkins", 3_000_000L, 50));
+    dataAccess.artists.add(new Artist("spotify:artist:hawkins", "Taylor Hawkins", 3_000_000L, 50));
     dataAccess.artists.add(new Artist("spotify:artist:zach", "Zach Taylor", null, null));
     dataAccess.artists.add(new Artist("spotify:artist:swift", "Taylor Swift", 100_000_000L, 2));
     typeName("taylor");
