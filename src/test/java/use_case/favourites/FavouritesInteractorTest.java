@@ -72,14 +72,42 @@ class FavouritesInteractorTest {
   void search_blankQuery_asksForInput() {
     interactor.search(FavouritesInputData.forSearch("   ", "ca"));
 
-    assertEquals("Enter a song title or keywords.", presenter.fail);
+    assertEquals("Enter a song title or keywords.", presenter.searchFail);
   }
 
   @Test
   void search_noMatches() {
     interactor.search(FavouritesInputData.forSearch("zzz", "ca"));
 
-    assertEquals("No songs match: zzz", presenter.fail);
+    assertEquals("No songs match: zzz", presenter.searchFail);
+  }
+
+  @Test
+  void search_noMatchesAfterResults_clearsChoicesSoOldOnesCantBeAdded() {
+    charts.results = List.of(GOLDEN);
+    interactor.search(FavouritesInputData.forSearch("golden", "ca"));
+    charts.results = List.of();
+
+    interactor.search(FavouritesInputData.forSearch("zzz", "ca"));
+    interactor.add(FavouritesInputData.forSong(GOLDEN.uri(), "ca"));
+
+    assertEquals("Find the song first.", presenter.fail);
+    assertEquals(0, store.saveCount);
+  }
+
+  @Test
+  void load_failureThenFileFixed_nextActionLoadsIt() {
+    store.failLoad = true;
+    interactor.show(FavouritesInputData.forShow("ca"));
+    assertEquals(
+        "Couldn't read your favourites file (/tmp/fav.json). Fix or delete it to start over.",
+        presenter.unreadable);
+
+    store.failLoad = false;
+    store.saved = new FavouriteSongs(List.of(GOLDEN));
+    interactor.show(FavouritesInputData.forShow("ca"));
+
+    assertEquals(GOLDEN, presenter.success.favourites().get(0).song());
   }
 
   @Test
@@ -275,6 +303,7 @@ class FavouritesInteractorTest {
     private FavouritesOutputData success;
     private String fail;
     private String unreadable;
+    private String searchFail;
 
     @Override
     public void prepareSuccessView(FavouritesOutputData outputData) {
@@ -284,6 +313,11 @@ class FavouritesInteractorTest {
     @Override
     public void prepareFailView(String error) {
       fail = error;
+    }
+
+    @Override
+    public void prepareSearchFailView(String error) {
+      searchFail = error;
     }
 
     @Override

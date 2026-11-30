@@ -96,6 +96,21 @@ class FavouritesPresenterTest {
   }
 
   @Test
+  void searchFailView_clearsChoicesKeepsFavourites() {
+    FavouriteRow row = new FavouriteRow(GOLDEN, Optional.empty(), OptionalInt.empty());
+    presenter.prepareSuccessView(output("ca", List.of(row), List.of(UNDATED)));
+
+    presenter.prepareSearchFailView("No songs match: zzz");
+
+    FavouritesState state = viewModel.getState();
+    assertEquals("No songs match: zzz", state.message());
+    assertEquals(List.of(), state.choiceLabels());
+    assertEquals(List.of(), state.choiceUris());
+    assertEquals(1, state.favouriteLabels().size());
+    assertTrue(state.editable());
+  }
+
+  @Test
   void unreadableView_clearsListAndDisablesEditing() {
     FavouriteRow row = new FavouriteRow(GOLDEN, Optional.empty(), OptionalInt.empty());
     presenter.prepareSuccessView(output("us", List.of(row), List.of(UNDATED)));

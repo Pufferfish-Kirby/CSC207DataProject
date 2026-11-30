@@ -22,7 +22,6 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
   private final FavouritesOutputBoundary presenter;
   private FavouriteSongs favourites;
   private List<Song> choices = List.of();
-  private boolean unreadable;
 
   /**
    * Connects the saved favourites, the chart data and the presenter.
@@ -54,7 +53,8 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
   public void search(FavouritesInputData inputData) {
     final String query = inputData.query().trim();
     if (query.isEmpty()) {
-      presenter.prepareFailView("Enter a song title or keywords.");
+      choices = List.of();
+      presenter.prepareSearchFailView("Enter a song title or keywords.");
       return;
     }
     if (!loaded()) {
@@ -62,7 +62,8 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
     }
     final List<Song> results = charts.searchSongsByTitle(query);
     if (results.isEmpty()) {
-      presenter.prepareFailView("No songs match: " + query);
+      choices = List.of();
+      presenter.prepareSearchFailView("No songs match: " + query);
       return;
     }
     choices = List.copyOf(results.subList(0, Math.min(MAX_CHOICES, results.size())));
@@ -107,22 +108,21 @@ public final class FavouritesInteractor implements FavouritesInputBoundary {
     saveAndShow(changed, inputData.market(), sentence("Removed " + existing.get().title()));
   }
 
+  /** Loads the saved favourites until one load succeeds, so a fixed file is picked up. */
   private boolean loaded() {
-    if (favourites == null && !unreadable) {
-      try {
-        favourites = store.load();
-      } catch (IOException error) {
-        unreadable = true;
-      }
+    if (favourites != null) {
+      return true;
     }
-    if (unreadable) {
+    try {
+      favourites = store.load();
+      return true;
+    } catch (IOException error) {
       presenter.prepareUnreadableView(
           "Couldn't read your favourites file ("
               + store.location()
               + "). Fix or delete it to start over.");
       return false;
     }
-    return true;
   }
 
   /** Ends the text with one full stop, even when a title or reason already ends with one. */

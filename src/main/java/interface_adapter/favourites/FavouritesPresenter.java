@@ -56,6 +56,20 @@ public final class FavouritesPresenter implements FavouritesOutputBoundary {
   }
 
   @Override
+  public void prepareSearchFailView(String error) {
+    final FavouritesState old = viewModel.getState();
+    update(
+        new FavouritesState(
+            error,
+            old.favouriteLabels(),
+            old.favouriteUris(),
+            List.of(),
+            List.of(),
+            old.market(),
+            old.editable()));
+  }
+
+  @Override
   public void prepareUnreadableView(String error) {
     update(
         new FavouritesState(

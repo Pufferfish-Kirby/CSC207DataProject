@@ -17,6 +17,13 @@ public interface FavouritesOutputBoundary {
   void prepareFailView(String error);
 
   /**
+   * Presents a search that found nothing: clears the choices but keeps the favourites.
+   *
+   * @param error the message
+   */
+  void prepareSearchFailView(String error);
+
+  /**
    * Presents a saved favourites file that cannot be read: no favourites, and no editing.
    *
    * @param error the message
