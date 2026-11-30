@@ -152,7 +152,9 @@ Verified facts (checked 2026-11-16, 0 malformed rows):
 ## External APIs (verified 2026-11-16)
 
 1. **Anthropic Java SDK** — `com.anthropic:anthropic-java:3.8.0` (Maven Central, current). Explains a
-   song's chart run (James's feature). Reads `ANTHROPIC_API_KEY` from the environment. It sits
+   song's chart run (James's feature). `Main` reads `ANTHROPIC_API_KEY` with
+   `data_access.EnvFileSettings` (real environment variable first, then `.env`; DECISIONS #23) and
+   passes it to both the proxy and the generator; never call `System.getenv` for it. It sits
    behind `use_case.explain_song.SongInsightGenerator`. Model `claude-opus-5-5` at effort `MEDIUM`
    (thinking is always on for this model; never send disabled thinking or a budget, both are 400s).
    **Every AI call goes through `data_access.SongInsightProxy`** (Proxy pattern): it checks the key,
@@ -173,14 +175,16 @@ Verified facts (checked 2026-11-16, 0 malformed rows):
    (for example `GenreDataAccessInterface`) in `data_access/`.
 5. **Spotify Web API: not used** (DECISIONS #17). Duplicate IDs are resolved from
    `songs.csv.all_uris`: map any uri to its `track_uri`.
-6. **commons-csv 1.14.1** for the dataset; **JUnit 5.10.2** for tests. The course also teaches OkHttp
+6. **commons-csv 1.14.1** for the dataset; **dotenv-java 3.2.0** (only inside `EnvFileSettings`)
+   for `.env`; **JUnit 5.10.2** for tests. The course also teaches OkHttp
    and org.json; add them only if a feature actually calls a web API that returns JSON.
 
 ## Secrets and safety
 
-- `.env` (Kaggle key) is git-ignored and must never be read, printed, or committed. A project hook
-  (`.claude/hooks/guard-env.mjs`) blocks Claude from reading it. Never put a key in source code;
-  read it from environment variables.
+- `.env` (Kaggle key and `ANTHROPIC_API_KEY`) is git-ignored and must never be read, printed, or
+  committed. A project hook (`.claude/hooks/guard-env.mjs`) blocks Claude from reading it. To check
+  a key, run `EnvFileSettings` in a throwaway test that prints only found/not found, the `sk-ant-`
+  prefix check and the length. Never put a key in source code.
 - GitHub rejects files over 100 MB. After the trim, the largest data file is `songs.csv` at about
   42 MB. Don't add files that push past that.
 

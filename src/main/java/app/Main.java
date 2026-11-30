@@ -3,6 +3,7 @@ package app;
 import data_access.ClaudeSongInsightGenerator;
 import data_access.CsvArtistDataAccessObject;
 import data_access.CsvChartDataAccessObject;
+import data_access.EnvFileSettings;
 import data_access.FileComparisonBookmarkStore;
 import data_access.ItunesGenreDataAccessObject;
 import data_access.SongInsightProxy;
@@ -46,6 +47,10 @@ import view.ViewArtistProfileView;
  */
 public class Main {
   private static final String DATA_DIRECTORY = "data";
+
+  /** The project folder, where {@code data/} and the git-ignored {@code .env} file live. */
+  private static final String PROJECT_DIRECTORY = ".";
+
   private static final String WINDOW_TITLE = "Spotify Charts Explorer";
 
   /**
@@ -100,13 +105,14 @@ public class Main {
   static ExplainSongView createExplainSongView(ExplainSongDataAccessInterface dataAccess) {
     final ExplainSongViewModel viewModel = new ExplainSongViewModel();
     final ExplainSongPresenter presenter = new ExplainSongPresenter(viewModel);
+    final String apiKey =
+        new EnvFileSettings(Path.of(PROJECT_DIRECTORY))
+            .get(ClaudeSongInsightGenerator.API_KEY_VARIABLE);
     final ExplainSongInteractor interactor =
         new ExplainSongInteractor(
             dataAccess,
             new ItunesGenreDataAccessObject(),
-            new SongInsightProxy(
-                new ClaudeSongInsightGenerator(),
-                System.getenv(ClaudeSongInsightGenerator.API_KEY_VARIABLE)),
+            new SongInsightProxy(new ClaudeSongInsightGenerator(apiKey), apiKey),
             presenter);
     final ExplainSongController controller = new ExplainSongController(interactor);
     return new ExplainSongView(viewModel, controller);
