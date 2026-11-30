@@ -29,6 +29,7 @@ import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 import use_case.compare_songs.CompareSongsDataAccessInterface;
 import use_case.explain_song.ExplainSongDataAccessInterface;
+import use_case.favourites.FavouritesChartDataAccessInterface;
 import use_case.song_history.SongHistoryDataAccessInterface;
 
 /**
@@ -40,6 +41,7 @@ import use_case.song_history.SongHistoryDataAccessInterface;
 public final class CsvChartDataAccessObject
     implements CompareSongsDataAccessInterface,
         ExplainSongDataAccessInterface,
+        FavouritesChartDataAccessInterface,
         SongHistoryDataAccessInterface {
   private static final CSVFormat HEADER_FORMAT =
       CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).get();
