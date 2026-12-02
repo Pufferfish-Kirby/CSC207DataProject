@@ -1,5 +1,5 @@
-## CSC207 DATAProject
-# Project Name
+# Spotify Charts Explorer
+CSC207 Data Project, Fall 2026.
 ## Team Information
 ### Team Members
 - Eva
@@ -10,7 +10,19 @@
 ---
 ## Project Description
 ### Domain
-[Project description]
+Spotify Charts Explorer is a Java desktop app (Swing) for music fans who want to dig into
+Spotify's daily charts. Each of its five tabs answers one question:
+
+- **Song history:** how has this song done on the charts, and is it rising or fading?
+- **Compare two songs:** which of two songs performed better?
+- **View artist profile:** how big is this artist across the charts?
+- **Explain a song:** what does this song's chart run mean, in plain language? Claude writes the
+  explanation and answers the fan's own question.
+- **Favourites:** how are the songs I saved doing? The list is still there after a restart.
+
+The app works from a saved copy of Spotify's daily charts for Canada (the default), the United
+States, the United Kingdom and the whole world, covering September 10 to November 8, 2026. Spotify's
+own all-time numbers (best rank ever, total days on the chart) fill in the longer history.
 ---
 ## User Stories
 ### As a music fan, I want to look up a song’s chart history so that I can see whether it’s rising or fading.
@@ -171,7 +183,7 @@ Saving again replaces the previous pair. The file lives at
 ## Minimal Viable Product (MVP)
 | Team Member | MVP Use Case         |
 |-------------|----------------------|
-| Eva.        | Look up song history |
+| Eva         | Look up song history |
 | Oliver      | Compare two songs    |
 | Miyuki      | View artist profile  |
 | James       | Explain a song's chart run (AI) |
@@ -208,6 +220,17 @@ The fan's favourite songs, newest first. The same song can never be in the list 
 ### - Name: iTunes Search API
 ### - Link: https://performance-partners.apple.com/search-api
 ### - Looks up each song's genre (our chart data has no genres). Free, no key needed.
+---
+## Data
+- **Source:** the Kaggle dataset
+  [`gonzalopezgil/spotify-charts-daily-updated`](https://www.kaggle.com/datasets/gonzalopezgil/spotify-charts-daily-updated). The chart numbers themselves come from Spotify's public charts.
+- **What we kept:** the dataset was exported to CSV files in `data/` and cut down to four charts
+  (Canada, United States, United Kingdom, Global). Daily charts cover 2026-09-10 to 2026-11-08.
+- **Cover art:** the image links in `data/artwork.csv` point to Spotify's image servers, so the app
+  needs no extra API for pictures.
+- **Genres:** none of the files have a genre column, so genres come from the iTunes Search API
+  (API #3 above).
+- The reasons behind these choices, and their trade-offs, are in [docs/DECISIONS.md](docs/DECISIONS.md).
 ---
 ## Design diagrams
 
